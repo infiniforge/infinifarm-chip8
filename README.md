@@ -21,3 +21,12 @@ The original 64×32 monochrome ROM uses only original CHIP-8 instructions and fi
 The independent vendored Octo emulator tests memory accesses, both shift/load-store quirk profiles, terrain indexing, collisions, births, aging, trapped excavation and cascading collapses. A successful `xdg-open` dispatch is not evidence of correct rendering in a particular Android app. See [the source audit](docs/vmu-source-audit.md) for the simulation contract and platform adaptations.
 
 SUPER-CHIP and XO-CHIP profiles are introduced only after this milestone passes.
+
+## SUPER-CHIP milestone
+
+    ./build.sh schip
+    xdg-open "$PWD/infinifarm.schip.ch8"
+    node tests/phase1.js schip
+    node tests/endurance.js schip
+
+The 128×64 version increases capacity to 32 workers and uses a 1,024-byte packed terrain map. It remains below 4 KiB total address space. Aligned empty source bytes are skipped during collapse scanning. It passed both quirk profiles and an unattended 100,000-iteration run with births, aging and collapses; exact monochrome display pixels were compared with the logical terrain and body overlays. The ROM was dispatched through `xdg-open`.

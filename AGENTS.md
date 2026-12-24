@@ -134,3 +134,73 @@ InfiniFarm is a living simulation, not a scripted animation.
 Prioritize emergent behavior, computational efficiency, long-term sustainability and visual interest. Respect the constraints of each architecture rather than circumventing them through nonstandard emulator features.
 
 The simulation should remain recognizable as InfiniFarm across every supported architecture.
+
+# Phase 4 — Mega-Chip
+
+Extend the existing "infinifarm-chip8" repository with a fourth architecture target: Mega-Chip (MEGACHIP-8).
+
+Continue using the shared simulation codebase. Implement architecture-specific rendering, audio and extended memory addressing as necessary. Do not regress compatibility with the existing three targets.
+
+## Simulation and rendering
+
+Use the native 256×192 resolution with a logical simulation grid of 128×96. Each logical terrain cell should occupy 2×2 physical pixels.
+
+Keep the logical terrain representation compact and independent of rendering.
+
+Implement a neighborhood-aware terrain meshing algorithm:
+
+- Examine adjacent and diagonal terrain cells.
+- Round exposed corners by selectively removing or recoloring physical pixels.
+- Smooth transitions between soil and excavated areas.
+- Introduce organic curves and irregularities along tunnel walls.
+- Avoid making tunnels look like rigid, rectangular pixel grids.
+- Update affected neighboring cells whenever terrain changes.
+
+These visual enhancements must not affect collision detection, excavation or structural stability.
+
+## Color and texture
+
+Take advantage of Mega-Chip's 256-color palette.
+
+- Light blue sky.
+- Medium brown soil with procedurally generated tonal variations.
+- Black tunnel interiors with subtle shading along their edges.
+- Darker soil at greater depths.
+- Red ants with sufficient contrast against the environment.
+- Animated loose soil and falling debris during collapses.
+
+Use deterministic coordinate-based texture generation where practical to avoid storing unnecessary texture data.
+
+## Ant sprites
+
+Replace single-pixel ant representations with small, recognizable sprites.
+
+- Represent the head, thorax and abdomen where resolution permits.
+- Orient sprites according to movement direction.
+- Consider 4×4 or 6×6 pixel sprites.
+- Animate movement and excavation where practical.
+- Keep sprite dimensions independent of logical collision dimensions.
+- Ensure ants remain visually distinguishable when passing one another.
+
+## Audio
+
+Utilize Mega-Chip's PCM audio capabilities for subtle procedural or compact sampled sound effects. Include a mute option.
+
+## Performance
+
+Take advantage of the expanded address space while respecting practical emulator execution speeds.
+
+- Scale the population appropriately for the logical simulation area.
+- Use dirty-region tracking and batched rendering where supported.
+- Avoid repeatedly processing unchanged terrain.
+- Preserve the emergent behavior and long-term sustainability of the original simulation.
+
+## Build and verification
+
+Identify a suitable assembler and emulator supporting Mega-Chip extensions. Extend the existing build system rather than creating an independent project.
+
+Produce "infinifarm.megachip.ch8".
+
+Build, test and launch using "xdg-open". Verify actual simulation behavior, terrain meshing, sprite rendering, audio and long-term stability.
+
+Update the repository documentation and AGENTS.md. Commit and push the completed implementation.

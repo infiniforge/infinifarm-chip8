@@ -595,6 +595,18 @@
 : collapse-step
  get column v8 := v0
  get row v9 := v0
+ v7 := 1
+#if hi
+ # Skip an aligned, empty source byte without eight cell lookups.
+ v0 := v8 v1 := 7 v0 &= v1
+ if v0 == 0 begin
+  get remaining
+  if v0 >= 8 begin
+   address load v0
+   if v0 == 0 begin v7 := 8 jump collapse-advance end
+  end
+ end
+#endif
  read
  if v0 != 0 begin
   vc := v8 vd := v9
@@ -617,8 +629,9 @@
    if v0 == 0 begin v0 := vd v0 += 2 put changed end
   end
  end
- get column v0 += 1 v1 := XM v0 &= v1 put column
- get remaining v0 += 255 put remaining
+ : collapse-advance
+ get column v0 += v7 v1 := XM v0 &= v1 put column
+ get remaining v0 -= v7 put remaining
  if v0 != 0 then return
  get row
  if v0 != 0 begin v0 += 255 put row prepare-row return end

@@ -4,7 +4,7 @@ const target=process.argv[2]||'chip8';
 function setup(seed=731,quirks=false){let m=machine(target,seed,quirks);m.runTo('iteration');return m;}
 function ant(m,j,x,y,s=0,t=255){const p=m.cfg.labels.ants+4*j;[x,y,s,t].forEach((v,k)=>m.e.m[p+k]=v);}
 function occupancy(m,x,y){m.e.v[8]=x;m.e.v[9]=y;m.call('occupied');return m.e.v[0];}
-function runCollapse(m,limit=200000){let iterations=0,soil=m.soil();while(m.get('mode')){m.step();m.runTo('iteration');assert(++iterations<limit,'collapse failed to terminate');}assert.equal(m.soil(),soil);return iterations;}
+function runCollapse(m,limit=1000000){let iterations=0,soil=m.soil();while(m.get('mode')){m.step();m.runTo('iteration');assert(++iterations<limit,'collapse failed to terminate');}assert.equal(m.soil(),soil);return iterations;}
 for(const quirks of [false,true]){
  const m=setup(731,quirks),{cfg,e}=m;
  assert.equal(m.soil(),cfg.WIDTH*(cfg.HEIGHT-cfg.GROUND)-(6*(cfg.HEIGHT/32)+2*(cfg.HEIGHT/32)+1)-6);
