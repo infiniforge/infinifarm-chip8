@@ -6,11 +6,26 @@ function machine(target='chip8',seed=731,quirks=false){
  const math=Object.create(Math);math.random=()=>{rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return (rng>>>0)/4294967296;};
  const ctx={console,Math:math,Uint8Array,localStorage:{getItem:()=>null},haltBreakpoint:x=>{throw Error(x);}};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'vendor/octo/emulator.js'),'utf8'),ctx);
- const e=new ctx.Emulator(), cfg=JSON.parse(fs.readFileSync(path.join(root,'build',target+'.json')));
+ const artifacts=process.env.FARM_ARTIFACT_DIR;
+ const e=new ctx.Emulator(), cfg=JSON.parse(fs.readFileSync(artifacts?path.join(artifacts,target+'.json'):path.join(root,'build',target+'.json')));
  e.enableXO=target==='xo';e.maxSize=target==='xo'?65024:3584;
  // Octo non-XO init allocates low-res pixels; hires instruction resizes them.
  e.shiftQuirks=quirks;e.loadStoreQuirks=quirks;e.logicQuirks=quirks;
- e.init({rom:[...fs.readFileSync(path.join(root,{chip8:'infinifarm.ch8',schip:'infinifarm.schip.ch8',xo:'infinifarm.xo.ch8'}[target]))]});
+ e.init({rom:[...fs.readFileSync(path.join(artifacts||root,{chip8:'infinifarm.ch8',schip:'infinifarm.schip.ch8',xo:'infinifarm.xo.ch8'}[target]))]});
+ const baseOpcode=op=>{
+  const h=op>>12,n=op&15,lo=op&255;
+  if(op===0x00e0||op===0x00ee)return true;
+  if([1,2,3,4,6,7,10,11,12].includes(h))return true;
+  if(h===5||h===9)return n===0;
+  if(h===8)return [0,1,2,3,4,5,6,7,14].includes(n);
+  if(h===13)return n!==0;
+  if(h===14)return [0x9e,0xa1].includes(lo);
+  return h===15&&[0x07,0x0a,0x15,0x18,0x1e,0x29,0x33,0x55,0x65].includes(lo);
+ };
+ if(target==='chip8'||target==='schip')for(let p=0x200;p<cfg.labels.point;p+=2){
+  const op=e.m[p]<<8|e.m[p+1];
+  assert(baseOpcode(op)||(target==='schip'&&op===0x00ff),`incompatible opcode ${op.toString(16)} at ${p.toString(16)}`);
+ }
  let instructions=0,maxStack=0,reads=0,writes=0;
  const step=()=>{
   const p=e.pc,op=e.m[p]<<8|e.m[p+1];

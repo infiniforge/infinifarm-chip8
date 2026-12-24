@@ -1,0 +1,49 @@
+# Code and drawing optimization
+
+The baseline is functional SUPER-CHIP milestone `9e02b05`. Measurements use the independently vendored Octo emulator, seed 731, the same fixed microbenchmarks, 5,000 completed colony cycles, and a separate deterministic large collapse. Intentional delay-timer polling is excluded from **processing instruction** counts. These are instruction/sprite counts, not claims about Android frame rate or physical interpreter timing.
+
+## Changes
+
+1. **Draw the ant-body difference.** The logical terrain does not depend on screen pixels, so the old ant overlay can remain while a worker updates. A stationary body needs no drawing. For a legal adjacent move, the new tail equals the old head; only the old tail and new head need XOR updates. Reversals that occupy the same two cells draw nothing. Retirement removes the old worker while leaving the compacted last worker visible. Births still draw the new body. Same-head tail changes are also handled.
+2. **Use direct SUPER-CHIP terrain pages.** Choose among four 256-byte terrain-page labels instead of repeatedly adding 128 to I. Each memory load/store still reconstructs I explicitly, preserving both classic postincrement and modern unchanged-I behavior.
+3. **Batch bounded collapse work.** Poll controls once per group of up to eight collapse-step calls instead of once per source cell. Empty aligned source bytes retain their skip path. Each batch remains bounded; it does not scan the entire field. Ant updates and random decisions remain unchanged.
+4. **Batch falling pixels.** A source and destination in neighboring rows fit in one 2-row sprite. Vertical and both diagonal falls use compact masks. A horizontal-wrap fall uses two individual points, so both wrapping and clipping renderers remain correct. Terrain changes remain bit-packed memory writes, separate from drawing.
+
+## Results
+
+| Workload | CHIP-8 | SUPER-CHIP |
+| --- | ---: | ---: |
+| Processing instructions, 5,000 colony cycles | 9,581,672 → 9,031,158 (−5.75%) | 4,314,573 → 3,864,308 (−10.44%) |
+| Sprite calls, same colony run | 46,004 → 16,999 (−63.05%) | 22,256 → 5,410 (−75.69%) |
+| Processing instructions, large collapse | 1,516,976 → 1,371,731 (−9.57%) | 13,790,625 → 12,058,563 (−12.56%) |
+| Sprite calls, same large collapse | 5,300 → 2,650 (−50%) | 41,920 → 20,960 (−50%) |
+| 4,096 terrain reads | 94,208 → 94,208 | 161,792 → 134,144 (−17.09%) |
+| 2,048 terrain flips | 83,968 → 83,968 | 151,552 → 123,904 (−18.24%) |
+| ROM size | 2,341 → 2,471 bytes | 3,375 → 3,391 bytes |
+
+The drawing helpers trade a small ROM increase for fewer sprite calls. Both targets remain within the 4 KiB address space; their last occupied addresses are `$ba6` and `$f3e`. The old-body snapshot needs three additional working bytes. The machine-readable report is [performance.json](performance.json).
+
+The final terrain, live ant records, tick and population match the baseline exactly after both the colony benchmark and large collapse. This verifies the fixed seed/workloads, not every possible random history or input sequence. The reduction in draw instructions can particularly help interpreters that synchronize drawing to vblank, but that timing benefit has not been measured on a specific device.
+
+## Reproduce
+
+    ./tools/benchmark.sh
+
+This rebuilds the baseline commit in a temporary directory, builds the current two completed targets, runs both benchmarks and asserts identical logical states. Reports go to `build/`. Node.js, Git, tar and a POSIX shell are sufficient; no downloads are required.
+
+Additional correctness checks:
+
+    node tests/phase1.js chip8
+    node tests/phase1.js schip
+    node tests/render.js chip8
+    node tests/render.js schip
+    node tests/falls.js chip8
+    node tests/falls.js schip
+    node tests/endurance.js chip8
+    node tests/endurance.js schip
+
+The body-render tests cover 5,440 cases per target, including stationary workers, reversals, same-head turns, retirement, horizontal seams, clipping and wrapping. Falling-sprite tests cover 1,536 CHIP-8 and 3,072 SUPER-CHIP cases. The simulation suite checks terrain bits, memory bounds, both shift/load-store quirk profiles, occupancy, births, deaths, trapped excavation and 25 collapse cases per quirk profile. Endurance runs check soil conservation, body bounds, overlap, progress and exact monochrome display pixels over 100,000 scheduler iterations per target. Batching lets the same number of iterations cover more colony cycles, so these endurance counts are not used as the before/after speed metric.
+
+## Scope
+
+XO-CHIP and Mega-Chip development is paused for this optimization work. `./build.sh all` builds the two completed, tested targets. The build rejects unfinished targets rather than presenting a monochrome placeholder as a finished XO-CHIP ROM. The VMU source repository is unchanged.

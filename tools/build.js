@@ -37,4 +37,6 @@ function build(target){
  console.log(`${target}: ${c.rom.length} ROM bytes, end 0x${end.toString(16)}, terrain ${cfg.WIDTH*cfg.HEIGHT/8} bytes`);
 }
 const requested=process.argv[2]||'all';
-for(const t of requested==='all'?Object.keys(configs):[requested])build(t);
+const ready=['chip8','schip'];
+if(requested!=='all'&&!ready.includes(requested))throw Error('Target '+requested+' is not ready; XO-CHIP and Mega-Chip remain pending.');
+for(const t of requested==='all'?ready:[requested])build(t);

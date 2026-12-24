@@ -95,7 +95,7 @@
  if v0 != 0 then jump iteration
  get mode
  if v0 == 1 begin
-  collapse-step
+  collapse-batch
   jump iteration
  end
  if v0 == 2 begin
@@ -105,12 +105,13 @@
  get cursor
  ve := v0
  unpack
- draw-ant
+ # Keep the old body on screen while logical terrain changes underneath it.
+ # Pixel XORs commute; only the final body difference needs drawing.
+ i := old-record save v2
  v0 := 0 put retired
  worker
  pack
- get retired
- if v0 == 0 then draw-ant
+ draw-update
  get cursor
  v0 += 4
  v1 := v0
@@ -198,14 +199,9 @@
 #if hi
  v2 := v9
  shr v2 shr v2 shr v2 shr v2
- v3 := 128
- loop
-  if v2 == 0 then jump address-low
-  i += v3
-  i += v3
-  v2 += 255
- again
- : address-low
+ if v2 == 1 then i := terrain-page1
+ if v2 == 2 then i := terrain-page2
+ if v2 == 3 then i := terrain-page3
 #endif
  i += v0
  return
@@ -222,6 +218,12 @@
  i := point
  sprite v8 v9 1
  return
+# Change only the packed map; callers can batch the matching pixel changes.
+: toggle
+ address
+ load v0
+ v0 ^= v1
+ jump address-save
 : address-save
  v3 := v0
 : store-pixel
@@ -238,13 +240,9 @@
 #if hi
  v2 := v9
  shr v2 shr v2 shr v2 shr v2
- v1 := 128
- loop
-  if v2 == 0 then jump store-low
-  i += v1 i += v1
-  v2 += 255
- again
- : store-low
+ if v2 == 1 then i := terrain-page1
+ if v2 == 2 then i := terrain-page2
+ if v2 == 3 then i := terrain-page3
 #endif
  i += v0
  v0 := v3
@@ -268,6 +266,43 @@
  i := point sprite v8 v9 1
  tail
  i := point sprite v8 v9 1
+ return
+
+# Monochrome body differences: a legal step's new tail is the old head.
+# Thus only the old tail and new head change. Stationary workers draw nothing.
+# Retirement removes the old body; the compacted last body stays on screen.
+# Clobbers scratch/head registers after pack; the next iteration unpacks anew.
+: draw-update
+ get retired
+ if v0 != 0 begin
+  i := old-record load v2
+  va := v0 vb := v1 vc := v2
+  jump draw-ant
+ end
+ i := old-record load v2
+ if va == v0 begin
+  if vb == v1 begin
+   v3 := vc v3 ^= v2
+   v0 := 7 v3 &= v0
+   if v3 == 0 then return
+   # Same head, changed tail: handle as a two-tail pixel difference.
+   tail
+   v6 := v8 v7 := v9
+   i := old-record load v2
+   jump old-tail
+  end
+ end
+ v6 := va v7 := vb
+ : old-tail
+ va := v0 vb := v1 vc := v2
+ tail
+ # Reversing into the old tail leaves the same two cells occupied.
+ if v8 == v6 begin
+  if v9 == v7 then return
+ end
+ i := point
+ sprite v8 v9 1
+ sprite v6 v7 1
  return
 
 # Returns 1 if another ant occupies candidate v8/v9; clobbers v0..v5.
@@ -567,7 +602,7 @@
  get population v0 += 4 put population
  return
 
-# Exclusive fixed cone; one source cell per scheduler iteration.
+# Exclusive fixed cone; bounded source-cell batches per scheduler iteration.
 : start-collapse
  v0 := 1 put mode
  get floor v0 += 255
@@ -592,6 +627,20 @@
  read
  if v0 != 0 begin v0 := 0 return end
  v0 := 1 return
+# Poll input once per bounded group, instead of once per collapse cell.
+# Eight calls bound input latency without scanning the entire field.
+# ve is free while workers are frozen; the next worker loads cursor afresh.
+: collapse-batch
+ ve := 8
+ loop
+  collapse-step
+  get mode
+  if v0 != 1 then return
+  ve += 255
+  if ve != 0 then
+ again
+ return
+
 : collapse-step
  get column v8 := v0
  get row v9 := v0
@@ -623,8 +672,10 @@
    end
   end
   if v0 != 0 begin
-   flip
-   v8 := vc v9 := vd flip
+   v4 := v8 v5 := v9
+   toggle
+   v8 := vc v9 := vd toggle
+   draw-fall
    get changed
    if v0 == 0 begin v0 := vd v0 += 2 put changed end
   end
@@ -644,6 +695,23 @@
  put row
  v0 := 0 put changed
  prepare-row
+ return
+
+# Adjacent source/destination pixels fit a 2-row sprite. At the horizontal
+# seam, use two points so wrapping and clipping interpreters draw identically.
+: draw-fall
+ if v4 == v8 begin
+  i := fall-vertical sprite v8 v9 2 return
+ end
+ v0 := v4 v0 -= v8
+ if v0 == 1 begin
+  i := fall-right sprite v8 v9 2 return
+ end
+ if v0 == 255 begin
+  v8 += 255
+  i := fall-left sprite v8 v9 2 return
+ end
+ i := point sprite v8 v9 1 sprite v4 v5 1
  return
 
 # Full-top fallback scans a single column per iteration (bounded HEIGHT reads).
@@ -670,6 +738,9 @@
  return
 
 : point 0x80
+: fall-vertical 128 128
+: fall-right 128 64
+: fall-left 64 128
 : solid 0xff
 : masks 128 64 32 16 8 4 2 1
 : dx 1 1 0 255 255 255 0 1
@@ -697,9 +768,18 @@
 : muted 0
 : retired 0
 : restart 0
+: old-record 0 0 0
 : ants
 :org { HERE + MAXANTS * 4 }
 : terrain
-:org { HERE + WIDTH * HEIGHT / 8 - 1 }
+#if hi
+:org { HERE + 256 }
+: terrain-page1
+:org { HERE + 256 }
+: terrain-page2
+:org { HERE + 256 }
+: terrain-page3
+#endif
+:org { HERE + 256 - 1 }
 0
 : memory-end

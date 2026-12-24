@@ -1,0 +1,94 @@
+{
+  "baselineCommit": "9e02b05",
+  "seed": 731,
+  "colonyCycles": 5000,
+  "excludesTimerWaits": true,
+  "targets": {
+    "chip8": {
+      "beforeROM": 2341,
+      "afterROM": 2471,
+      "identicalLogicalStates": true,
+      "results": [
+        {
+          "name": "4096 terrain reads",
+          "beforeInstructions": 94208,
+          "afterInstructions": 94208,
+          "instructionReductionPercent": 0,
+          "beforeDraws": 0,
+          "afterDraws": 0,
+          "drawReductionPercent": 0
+        },
+        {
+          "name": "2048 terrain flips",
+          "beforeInstructions": 83968,
+          "afterInstructions": 83968,
+          "instructionReductionPercent": 0,
+          "beforeDraws": 2048,
+          "afterDraws": 2048,
+          "drawReductionPercent": 0
+        },
+        {
+          "name": "5000 colony cycles",
+          "beforeInstructions": 9581672,
+          "afterInstructions": 9031158,
+          "instructionReductionPercent": 5.75,
+          "beforeDraws": 46004,
+          "afterDraws": 16999,
+          "drawReductionPercent": 63.05
+        },
+        {
+          "name": "large fixed collapse",
+          "beforeInstructions": 1516976,
+          "afterInstructions": 1371731,
+          "instructionReductionPercent": 9.57,
+          "beforeDraws": 5300,
+          "afterDraws": 2650,
+          "drawReductionPercent": 50
+        }
+      ]
+    },
+    "schip": {
+      "beforeROM": 3375,
+      "afterROM": 3391,
+      "identicalLogicalStates": true,
+      "results": [
+        {
+          "name": "4096 terrain reads",
+          "beforeInstructions": 161792,
+          "afterInstructions": 134144,
+          "instructionReductionPercent": 17.09,
+          "beforeDraws": 0,
+          "afterDraws": 0,
+          "drawReductionPercent": 0
+        },
+        {
+          "name": "2048 terrain flips",
+          "beforeInstructions": 151552,
+          "afterInstructions": 123904,
+          "instructionReductionPercent": 18.24,
+          "beforeDraws": 2048,
+          "afterDraws": 2048,
+          "drawReductionPercent": 0
+        },
+        {
+          "name": "5000 colony cycles",
+          "beforeInstructions": 4314573,
+          "afterInstructions": 3864308,
+          "instructionReductionPercent": 10.44,
+          "beforeDraws": 22256,
+          "afterDraws": 5410,
+          "drawReductionPercent": 75.69
+        },
+        {
+          "name": "large fixed collapse",
+          "beforeInstructions": 13790625,
+          "afterInstructions": 12058563,
+          "instructionReductionPercent": 12.56,
+          "beforeDraws": 41920,
+          "afterDraws": 20960,
+          "drawReductionPercent": 50
+        }
+      ]
+    }
+  }
+}
