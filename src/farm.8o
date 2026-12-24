@@ -1,0 +1,692 @@
+# Shared InfiniFarm simulation. Build-time sections isolate target hardware.
+# v0..v5 scratch, v6/v7 dig source or target delta, v8/v9 pixel,
+# va/vb head, vc packed age/phase/tail, vd target, ve record byte offset.
+# All shifts specify identical operands: VIP and modern shift quirks agree.
+# Every load/save resets I explicitly: CHIP-8 and SCHIP I quirks agree.
+:macro get A { i := A load v0 }
+:macro put A { i := A save v0 }
+:macro shr A { A >>= A }
+:macro shl A { A <<= A }
+
+: main
+#if hi
+ hires
+#endif
+ clear
+ v0 := 0
+ i := globals
+ save v0
+ ve := 0
+ # Zero mutable bytes, including previously-used ant records on reset.
+ v8 := 0
+ loop
+  i := globals
+  i += v8
+  save v0
+  v8 += 1
+  if v8 != 240 then
+ again
+ # Fill ground a byte at a time and draw incrementally.
+ v9 := 0
+ loop
+  v8 := 0
+  loop
+   v0 := 0
+   if v9 >= GROUND then v0 := 255
+   v4 := v0
+   address
+   v0 := v4
+   save v0
+   if v4 != 0 begin
+    i := solid
+    sprite v8 v9 1
+   end
+   v8 += 8
+   if v8 != WIDTH then
+  again
+  v9 += 1
+  if v9 != HEIGHT then
+ again
+ # Entry shaft and room, with dimensions scaled on high-resolution targets.
+ va := { WIDTH / 2 }
+ vb := { GROUND + 6 * (HEIGHT / 32) }
+ v8 := va
+ v9 := GROUND
+ v5 := vb
+ v5 += { 2 * (HEIGHT / 32) }
+ loop
+  flip
+  v9 += 1
+  if v9 <= v5 then
+ again
+ # Starter chamber begins below the shaft.
+ v9 := v5
+ v9 += 1
+ v6 := 2
+ loop
+  v8 := va
+  v8 += 255
+  v7 := 3
+  loop
+   read
+   if v0 != 0 then flip
+   v8 += 1
+   v7 += 255
+   if v7 != 0 then
+  again
+  v9 += 1
+  v6 += 255
+  if v6 != 0 then
+ again
+ vc := 0
+ vd := 255
+ ve := 0
+ pack
+ v0 := 4
+ put population
+ draw-ant
+ v0 := 0
+ put cursor
+: iteration
+ controls
+ get restart
+ if v0 != 0 then jump main
+ get paused
+ if v0 != 0 then jump iteration
+ get mode
+ if v0 == 1 begin
+  collapse-step
+  jump iteration
+ end
+ if v0 == 2 begin
+  sparse-step
+  jump iteration
+ end
+ get cursor
+ ve := v0
+ unpack
+ draw-ant
+ v0 := 0 put retired
+ worker
+ pack
+ get retired
+ if v0 == 0 then draw-ant
+ get cursor
+ v0 += 4
+ v1 := v0
+ get population
+ if v1 < v0 begin
+  v0 := v1
+  put cursor
+  jump iteration
+ end
+ v0 := 0
+ put cursor
+ get tick
+ v0 += 1
+ put tick
+ v1 := 3
+ v0 &= v1
+ if v0 == 0 then habitat
+ # Rate-limit full colony cycles, not individual cells or ants.
+ loop
+  v0 := delay
+  if v0 != 0 then
+ again
+ v0 := 3
+ delay := v0
+ jump iteration
+
+: controls
+ # Edge latch for pause (5) and reset (0), with no blocking key wait.
+ get latch
+ v1 := v0
+ v2 := 0
+ v0 := 5
+ if v0 key begin
+  v2 := 1
+  if v1 == 0 begin
+   get paused
+   v3 := 1
+   v0 ^= v3
+   put paused
+  end
+ end
+ v0 := v2
+ put latch
+ v0 := 0
+ if v0 key begin v0 := 1 put restart end
+ return
+
+: unpack
+ i := ants
+ i += ve
+ load v3
+ va := v0
+ vb := v1
+ vc := v2
+ vd := v3
+ return
+: pack
+ v0 := va
+ v1 := vb
+ v2 := vc
+ v3 := vd
+ i := ants
+ i += ve
+ save v3
+ return
+
+# address/read/flip preserve v4..ve and pixel v8/v9.
+: address
+ i := masks
+ v0 := v8
+ v1 := 7
+ v0 &= v1
+ i += v0
+ load v0
+ v1 := v0
+ v0 := v8
+ shr v0 shr v0 shr v0
+ v2 := v9
+ shl v2 shl v2 shl v2
+#if hi
+ shl v2
+#endif
+ v0 += v2
+ i := terrain
+#if hi
+ v2 := v9
+ shr v2 shr v2 shr v2 shr v2
+ v3 := 128
+ loop
+  if v2 == 0 then jump address-low
+  i += v3
+  i += v3
+  v2 += 255
+ again
+ : address-low
+#endif
+ i += v0
+ return
+: read
+ address
+ load v0
+ v0 &= v1
+ return
+: flip
+ address
+ load v0
+ v0 ^= v1
+ address-save
+ i := point
+ sprite v8 v9 1
+ return
+: address-save
+ v3 := v0
+: store-pixel
+ # v3 byte, read's address arithmetic can be repeated without touching v3.
+ v0 := v8
+ shr v0 shr v0 shr v0
+ v2 := v9
+ shl v2 shl v2 shl v2
+#if hi
+ shl v2
+#endif
+ v0 += v2
+ i := terrain
+#if hi
+ v2 := v9
+ shr v2 shr v2 shr v2 shr v2
+ v1 := 128
+ loop
+  if v2 == 0 then jump store-low
+  i += v1 i += v1
+  v2 += 255
+ again
+ : store-low
+#endif
+ i += v0
+ v0 := v3
+ save v0
+ return
+
+: tail
+ v2 := vc
+ v0 := 7
+ v2 &= v0
+ i := dx i += v2 load v0
+ v8 := va
+ v8 -= v0
+ v0 := XM v8 &= v0
+ i := dy i += v2 load v0
+ v9 := vb
+ v9 -= v0
+ return
+: draw-ant
+ v8 := va v9 := vb
+ i := point sprite v8 v9 1
+ tail
+ i := point sprite v8 v9 1
+ return
+
+# Returns 1 if another ant occupies candidate v8/v9; clobbers v0..v5.
+: occupied
+ v4 := 0
+ loop
+  if v4 != ve begin
+   i := ants i += v4 load v3
+   v3 := v0 v5 := v1
+   if v3 == v8 begin
+    if v5 == v9 then jump occupied-yes
+   end
+   v0 := 7 v2 &= v0
+   i := dx i += v2 load v0
+   v3 -= v0
+   v0 := XM v3 &= v0
+   i := dy i += v2 load v0
+   v5 -= v0
+   if v3 == v8 begin
+    if v5 == v9 then jump occupied-yes
+   end
+  end
+  v4 += 4
+  get population
+  if v4 < v0 then
+ again
+ v0 := 0
+ return
+: occupied-yes
+ v0 := 1
+ return
+
+: own-body
+ if v8 == va begin
+  if v9 == vb then jump occupied-yes
+ end
+ v2 := vc v0 := 7 v2 &= v0
+ i := dx i += v2 load v0
+ v3 := va v3 -= v0 v0 := XM v3 &= v0
+ if v3 != v8 begin v0 := 0 return end
+ i := dy i += v2 load v0
+ v3 := vb v3 -= v0
+ if v3 == v9 then jump occupied-yes
+ v0 := 0 return
+
+# At most one complete width scan plus one fall per call. Rejected landings
+# defer excavation to a later eligible tick rather than busy-looping forever.
+: dig
+ v6 := v8 v7 := v9
+ v8 := random XM
+ v9 := 0
+ v4 := WIDTH
+ loop
+  read
+  if v0 == 0 then jump drop-found
+  v8 += 1 v0 := XM v8 &= v0
+  v4 += 255
+  if v4 != 0 then
+ again
+ v0 := 2 put mode
+ v0 := 0 put sparse-column put best-score put best-column
+ jump dig-failed
+: drop-found
+ loop
+  v9 += 1
+  if v9 == HEIGHT then jump drop-land
+  read
+  if v0 == 0 then
+ again
+: drop-land
+ v9 += 255
+ occupied
+ if v0 != 0 then jump dig-failed
+ own-body
+ if v0 != 0 then jump dig-failed
+ if v8 == v6 begin
+  if v9 == v7 then jump dig-failed
+ end
+ flip
+ v8 := v6 v9 := v7
+ flip
+ v0 := 1 return
+: dig-failed
+ v8 := v6 v9 := v7
+ v0 := 0 return
+: dig-ready
+ get tick
+ v1 := 3 v0 &= v1
+ v2 := ve shr v2 shr v2 v2 &= v1
+ if v0 != v2 begin v0 := 0 return end
+ dig
+ return
+
+: worker
+ # Last ant cannot die. Every 256 updates advance its two-bit age.
+ v0 := random 255
+ if v0 == 0 begin
+  get population
+  if v0 > 4 begin
+   vc += 64
+   v0 := vc v1 := 192 v0 &= v1
+   if v0 == 0 begin
+    get population v0 += 252 put population
+    i := ants i += v0 load v3
+    va := v0 vb := v1 vc := v2 vd := v3
+    v0 := 1 put retired
+    return
+   end
+  end
+ end
+ v8 := va v9 := vb
+ read
+ if v0 != 0 begin dig-ready return end
+ tail
+ read
+ if v0 != 0 begin dig-ready return end
+ if vd == 255 begin
+  vd := random 255
+  if vd == 255 then vd := 0
+ end
+ # Shortest wrapped target dx and clamped target dy.
+ v6 := vd
+ shr v6 shr v6 shr v6 shr v6
+ shl v6 shl v6
+#if hi
+ shl v6
+#endif
+ v6 += { WIDTH / 32 }
+ v6 -= va
+ v0 := XM v6 &= v0
+ if v6 >= { WIDTH / 2 } then v6 += { 256 - WIDTH }
+ v7 := vd v0 := 15 v7 &= v0
+ shl v7
+#if hi
+ shl v7
+#endif
+ v7 += GROUND
+ if v7 >= HEIGHT then v7 := HIGHEST
+ v7 -= vb
+ v0 := v6
+ if v0 > 127 begin v1 := 0 v1 -= v0 v0 := v1 end
+ v1 := v7
+ if v1 > 127 begin v2 := 0 v2 -= v1 v1 := v2 end
+ if v0 < 2 begin
+  if v1 < 2 then jump chamber
+ end
+ # Try an open X axis before Y, matching the VMU tunnel preference.
+ if v6 != 0 begin
+  v4 := 0
+  if v6 > 127 then v4 := 4
+  candidate
+  try-open
+  if v0 != 0 then jump move
+ end
+ if v7 != 0 begin
+  v4 := 2
+  if v7 > 127 then v4 := 6
+  candidate
+  try-open
+  if v0 != 0 then jump move
+ end
+ # Choose the VMU's 16-way bearing using a 2/5 diagonal phase for odd headings.
+ v0 := v6
+ if v0 > 127 begin v1 := 0 v1 -= v0 v0 := v1 end
+ v1 := v7
+ if v1 > 127 begin v2 := 0 v2 -= v1 v1 := v2 end
+ v4 := 1
+ if v6 > 127 then v4 := 3
+ if v7 > 127 then v4 += 4
+ if v6 > 127 begin
+  if v7 > 127 then v4 := 5
+ end
+ if v6 <= 127 begin
+  if v7 > 127 then v4 := 7
+ end
+ v5 := vc shr v5 shr v5 shr v5
+ v2 := 7 v5 &= v2
+ if v0 != v1 begin
+  v5 += 2
+  if v5 < 5 begin
+   if v0 > v1 begin
+    v4 := 0
+    if v6 > 127 then v4 := 4
+   else
+    v4 := 2
+    if v7 > 127 then v4 := 6
+   end
+  else
+   v5 += 251
+  end
+ end
+ # Commit phase; move updates tail only after a successful step.
+ v2 := 199 vc &= v2
+ shl v5 shl v5 shl v5 vc |= v5
+ candidate
+ if v9 >= HEIGHT then jump blocked
+ occupied
+ if v0 != 0 then jump blocked
+ read
+ if v0 != 0 begin
+  dig-ready
+  if v0 == 0 then return
+ end
+ jump move
+: blocked
+ vd := 255
+ return
+: candidate
+ v0 := v4 put direction
+ i := dx i += v4 load v0
+ v8 := va v8 += v0 v0 := XM v8 &= v0
+ i := dy i += v4 load v0
+ v9 := vb v9 += v0
+ return
+: try-open
+ if v9 >= HEIGHT begin v0 := 0 return end
+ occupied
+ if v0 != 0 begin v0 := 0 return end
+ read
+ if v0 != 0 begin v0 := 0 return end
+ v0 := 1 return
+: move
+ va := v8 vb := v9
+ v0 := 248 vc &= v0
+ get direction vc |= v0
+ return
+: chamber
+ v0 := 0 put chamber-index
+ loop
+  get chamber-index
+  i := roomdx i += v0 load v0
+  v8 := va v8 += v0 v0 := XM v8 &= v0
+  get chamber-index
+  i := roomdy i += v0 load v0
+  v9 := vb v9 += v0
+  if v9 < HEIGHT begin
+   read
+   if v0 != 0 begin dig-ready return end
+  end
+  get chamber-index v0 += 1 put chamber-index
+  if v0 != 6 then
+ again
+ vd := 255
+ return
+
+: room
+ # v6 size, preserve head. All tested cells must be on screen and empty.
+ v9 := vb v9 += 255
+ v5 := v6
+ loop
+  if v9 >= HEIGHT begin v0 := 0 return end
+  v8 := va v8 += 255
+  v4 := v6
+  loop
+   v0 := XM v8 &= v0
+   read
+   if v0 != 0 begin v0 := 0 return end
+   v8 += 1 v4 += 255
+   if v4 != 0 then
+  again
+  v9 += 1 v5 += 255
+  if v5 != 0 then
+ again
+ v0 := 1 return
+: habitat
+ # Uniform rejection sampling among live worker records.
+ loop
+  ve := random { MAXANTS * 4 - 1 }
+  v0 := 252 ve &= v0
+  get population
+  if ve >= v0 then
+ again
+ unpack
+ v6 := 4 room
+ if v0 != 0 begin
+  v0 := va put center
+  v0 := vb v0 += 3 put floor
+  v0 := 0 put changed
+  start-collapse
+  return
+ end
+ get population
+ if v0 == { MAXANTS * 4 } then return
+ v0 := random 3
+ if v0 != 0 then return
+ v6 := 3 room
+ if v0 == 0 then return
+ get population ve := v0
+ vb += 255 vc := 0 vd := 255
+ v8 := va v9 := vb
+ occupied
+ if v0 != 0 then return
+ v8 += 255 v0 := XM v8 &= v0
+ occupied
+ if v0 != 0 then return
+ pack draw-ant
+ get population v0 += 4 put population
+ return
+
+# Exclusive fixed cone; one source cell per scheduler iteration.
+: start-collapse
+ v0 := 1 put mode
+ get floor v0 += 255
+ if v0 == HIGHEST then v0 += 255
+ put row
+ prepare-row
+ return
+: prepare-row
+ get floor v1 := v0
+ get row v1 -= v0
+ v2 := v1 shl v2 v2 += 1
+ if v2 >= WIDTH then v2 := WIDTH
+ v0 := v2 put remaining
+ get center v0 -= v1 v1 := XM v0 &= v1
+ put column
+ return
+: cone
+ get center v1 := v8 v1 -= v0 v0 := XM v1 &= v0
+ if v1 > { WIDTH / 2 } begin v0 := WIDTH v0 -= v1 v1 := v0 end
+ get floor v0 -= v9
+ if v1 > v0 begin v0 := 0 return end
+ read
+ if v0 != 0 begin v0 := 0 return end
+ v0 := 1 return
+: collapse-step
+ get column v8 := v0
+ get row v9 := v0
+ read
+ if v0 != 0 begin
+  vc := v8 vd := v9
+  v9 += 1
+  cone
+  if v0 == 0 begin
+   v6 := random 1
+   if v6 == 0 then v6 := 255
+   v8 += v6 v0 := XM v8 &= v0
+   cone
+   if v0 == 0 begin
+    v8 := vc v8 -= v6 v0 := XM v8 &= v0
+    cone
+   end
+  end
+  if v0 != 0 begin
+   flip
+   v8 := vc v9 := vd flip
+   get changed
+   if v0 == 0 begin v0 := vd v0 += 2 put changed end
+  end
+ end
+ get column v0 += 1 v1 := XM v0 &= v1 put column
+ get remaining v0 += 255 put remaining
+ if v0 != 0 then return
+ get row
+ if v0 != 0 begin v0 += 255 put row prepare-row return end
+ get changed
+ if v0 == 0 begin put mode return end
+ v1 := v0 get floor
+ if v0 > v1 then v0 := v1
+ v0 += 255
+ if v0 == HIGHEST then v0 += 255
+ put row
+ v0 := 0 put changed
+ prepare-row
+ return
+
+# Full-top fallback scans a single column per iteration (bounded HEIGHT reads).
+: sparse-step
+ get sparse-column v8 := v0
+ v9 := GROUND v4 := 0
+ loop
+  read
+  if v0 == 0 then v4 += 1
+  v9 += 1
+  if v9 != HEIGHT then
+ again
+ get best-score
+ if v4 > v0 begin
+  v0 := v4 put best-score
+  v0 := v8 put best-column
+ end
+ get sparse-column v0 += 1 put sparse-column
+ if v0 != WIDTH then return
+ get best-column put center
+ v0 := HIGHEST put floor
+ v0 := 0 put changed
+ start-collapse
+ return
+
+: point 0x80
+: solid 0xff
+: masks 128 64 32 16 8 4 2 1
+: dx 1 1 0 255 255 255 0 1
+: dy 0 1 1 1 0 255 255 255
+: roomdx 255 0 1 255 0 1
+: roomdy 255 255 255 0 0 0
+: globals
+: population 0
+: cursor 0
+: tick 0
+: mode 0
+: center 0
+: floor 0
+: row 0
+: column 0
+: remaining 0
+: changed 0
+: sparse-column 0
+: best-score 0
+: best-column 0
+: direction 0
+: chamber-index 0
+: paused 0
+: latch 0
+: muted 0
+: retired 0
+: restart 0
+: ants
+:org { HERE + MAXANTS * 4 }
+: terrain
+:org { HERE + WIDTH * HEIGHT / 8 - 1 }
+0
+: memory-end

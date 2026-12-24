@@ -1,0 +1,24 @@
+# VMU source audit and port contract
+
+Authoritative source: infiniforge/infinifarm-vmu at commit `a1c7df764b354c0fc0b31d8f5eaaabd86cf1c7ed` (`colony.s`, build 65). The original checkout is read-only throughout this port.
+
+The tree contains one LC8670 assembly program, build counter/script, README/status notes, three focused C++ emulator fixtures with Python assembly wrappers, a legacy full-simulation fixture/runner, font source/binary/instructions, and splash/menu image and bitmap assets. No AGENTS.md was present in the source checkout or its parent hierarchy. The fonts, splash and VMU menu assets are not needed for this simulation port. The test fixtures establish useful independent invariants; they are not a second simulation implementation.
+
+## Rules retained
+
+- `targetbrain`, `axisroute`, `choose_step`, `advance`: each worker keeps a coarse target; use shortest wrapped X displacement; prefer an open X step, then Y; otherwise dig along a 16-way bearing. Odd bearings use a 2/5 diagonal cadence. Near-target workers clear a 3×2 chamber before replacing the target.
+- `dig_preserve`, `dig_ready`, `dig`: one excavation per worker per four colony ticks, staggered by record. A removed soil cell is deposited in an open top column, falling to the first support. Reject body/source landings. If no top opening exists, request sparse-column collapse rather than destroy soil.
+- `habitat`, `room`, `room4`: every fourth colony cycle samples a random worker. An empty wrapped 4×4 region starts collapse. Otherwise an empty 3×3 region may hatch a worker if both cells are free, with a one-in-four probability and a population cap.
+- Aging advances two age bits with approximately 1/256 probability per worker update. Retired records are compacted using the last worker. The last worker cannot age out.
+- `collapse_sparse`, `sandreset`, `sand`, `landing`: freeze ants, use a fixed inverted cone, scan source rows bottom-up, constrain destinations to the cone, prefer vertical falls over random diagonals, repeat until no movement. Subsequent sweeps start above the deepest changed destination. Never address a destination below the bottom display row.
+- Autonomous workers attempt to clear their buried body cells after a collapse. Excavation and collapse conserve soil exactly.
+
+## Platform adaptations
+
+The VMU uses its LCD as terrain, 64 scalar scratch bytes, 84 ant bytes at bank-1 $40–$93, row caches at $94–$a5, and BIOS flash staging at $7c–$ff. CHIP-8 has no framebuffer read instruction or VMU flash BIOS. This port uses an independent packed terrain bitmap and four-byte records `[x,y,age/phase/tail,target]`, with XOR overlays for monochrome displays. Simulation scratch and terrain never alias executable instructions.
+
+The 64×32 world widens the original 48×32 world. Larger targets use 128×64 and double ground depth/target sector spacing. Chamber and two-cell body geometry stay in logical pixels; a larger world provides more territory and population rather than duplicating every cell. Original 16-way headings are derived on demand; the stored state retains two age bits, three fractional-phase bits and three tail-direction bits.
+
+One worker update or one collapse source cell is scheduled per iteration. Full-top scans process one column per iteration. This bounds expensive terrain work and avoids the VMU's all-workers-per-frame deadline and birth-throttle mechanism. A rejected soil landing defers excavation until the next eligible tick, instead of an unbounded retry loop. Classic CHIP-8 has no equivalent VMU save slots or exit-save BIOS; persistence is left to emulator save states. Direct worker steering and VMU splash/menu/audio assets are outside this autonomous-port UI.
+
+The progressive collapse follows the same cone and soil-conservation rules using per-cell reads instead of the VMU's six-byte row caches. Exact random paths and settling arrangements need not match the VMU: native CHIP-8 randomness and a wider world change the sequence of random decisions. The logical rules, not VMU addresses or instruction scheduling, are the port specification.
