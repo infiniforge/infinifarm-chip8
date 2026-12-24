@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Execute the shipped ROMs in an existing JAXE Libretro core (no Android UI)."""
+import argparse, ctypes as C, json, struct
+from pathlib import Path
+
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('core',type=Path)
+args=parser.parse_args()
+class Game(C.Structure):
+    _fields_=[('path',C.c_char_p),('data',C.c_void_p),('size',C.c_size_t),('meta',C.c_char_p)]
+class Variable(C.Structure):
+    _fields_=[('key',C.c_char_p),('value',C.c_char_p)]
+class Geometry(C.Structure):
+    _fields_=[('w',C.c_uint),('h',C.c_uint),('mw',C.c_uint),('mh',C.c_uint),('aspect',C.c_float)]
+class Timing(C.Structure):
+    _fields_=[('fps',C.c_double),('rate',C.c_double)]
+class AV(C.Structure):
+    _fields_=[('geometry',Geometry),('timing',Timing)]
+ENV=C.CFUNCTYPE(C.c_bool,C.c_uint,C.c_void_p)
+VIDEO=C.CFUNCTYPE(None,C.c_void_p,C.c_uint,C.c_uint,C.c_size_t)
+AUDIO=C.CFUNCTYPE(None,C.c_int16,C.c_int16)
+BATCH=C.CFUNCTYPE(C.c_size_t,C.c_void_p,C.c_size_t)
+POLL=C.CFUNCTYPE(None)
+INPUT=C.CFUNCTYPE(C.c_int16,C.c_uint,C.c_uint,C.c_uint,C.c_uint)
+lib=C.CDLL(str(args.core.resolve()))
+lib.retro_load_game.argtypes=[C.POINTER(Game)];lib.retro_load_game.restype=C.c_bool
+lib.retro_get_memory_data.argtypes=[C.c_uint];lib.retro_get_memory_data.restype=C.c_void_p
+lib.retro_get_memory_size.argtypes=[C.c_uint];lib.retro_get_memory_size.restype=C.c_size_t
+sprite=Path('assets/splash-48x32.bin').read_bytes()
+splash=bytearray(128*64)
+for y in range(32):
+    for x in range(48):
+        if sprite[y*6+x//8]&(128>>(x%8)):
+            for dy in range(2):
+                for dx in range(2):splash[(y*2+dy)*128+(x+8)*2+dx]=1
+results=[]
+for target,filename in [('chip8','infinifarm.ch8'),('schip','infinifarm.schip.ch8')]:
+    cfg=json.loads(Path('build',target+'.json').read_text());labels=cfg['labels']
+    for speed in (1000,50000):
+        values={b'jaxe_cpu_requency':str(speed).encode()}
+        pixel_format=1;frame_bits=None
+        @ENV
+        def environment(command,data):
+            global pixel_format
+            if command==15:
+                v=C.cast(data,C.POINTER(Variable)).contents
+                v.value=values.get(v.key)
+                return v.value is not None
+            if command==17:C.cast(data,C.POINTER(C.c_bool))[0]=False;return True
+            if command==10:pixel_format=C.cast(data,C.POINTER(C.c_int))[0];return True
+            if command in (3,16,18,35):return True
+            return False
+        @VIDEO
+        def video(data,w,h,pitch):
+            global frame_bits
+            if not data:return
+            raw=C.string_at(data,pitch*h)
+            size=4 if pixel_format==1 else 2
+            frame_bits=bytearray(int.from_bytes(raw[y*pitch+x*size:y*pitch+(x+1)*size],'little')!=0 for y in range(h) for x in range(w))
+        callbacks=[environment,video,AUDIO(lambda l,r:None),BATCH(lambda p,n:n),POLL(lambda:None),INPUT(lambda p,d,i,k:0)]
+        for name,callback in zip(('environment','video_refresh','audio_sample','audio_sample_batch','input_poll','input_state'),callbacks):getattr(lib,'retro_set_'+name)(callback)
+        lib.retro_init()
+        rom=Path(filename).read_bytes();buffer=C.create_string_buffer(rom)
+        game=Game(filename.encode(),C.cast(buffer,C.c_void_p),len(rom),None)
+        assert lib.retro_load_game(C.byref(game))
+        av=AV();lib.retro_get_system_av_info(C.byref(av));assert av.timing.fps==60
+        ram=(C.c_uint8*lib.retro_get_memory_size(2)).from_address(lib.retro_get_memory_data(2))
+        first_splash=None;first_farm=None;ready_frame=None;positions=set()
+        dx=[1,1,0,-1,-1,-1,0,1];dy=[0,1,1,1,0,-1,-1,-1]
+        for frame in range(1200):
+            lib.retro_run()
+            if first_splash is None and frame_bits==splash:first_splash=frame
+            if ram[labels['population']]==4 and ready_frame is None:ready_frame=frame
+            if ram[labels['startup']]==0 and ram[labels['preparing']]==0 and ram[labels['population']]>=4 and first_splash is not None:
+                expected=bytearray(cfg['WIDTH']*cfg['HEIGHT'])
+                for y in range(cfg['HEIGHT']):
+                    for x in range(cfg['WIDTH']):expected[y*cfg['WIDTH']+x]=int(bool(ram[labels['terrain']+y*cfg['WIDTH']//8+x//8]&(128>>(x%8))))
+                for offset in range(0,ram[labels['population']],4):
+                    x,y,state=ram[labels['ants']+offset:labels['ants']+offset+3]
+                    assert x<cfg['WIDTH'] and y<cfg['HEIGHT']
+                    expected[y*cfg['WIDTH']+x]^=1
+                    tx=(x-dx[state&7])%cfg['WIDTH'];ty=y-dy[state&7]
+                    assert 0<=ty<cfg['HEIGHT'];expected[ty*cfg['WIDTH']+tx]^=1
+                    positions.add((x,y))
+                physical=expected if target=='schip' else bytearray(expected[(y//2)*64+x//2] for y in range(64) for x in range(128))
+                if first_farm is None and physical==frame_bits:first_farm=frame
+        assert first_splash is not None,'splash did not render in JAXE'
+        assert first_farm is not None,'complete farm never appeared in JAXE'
+        assert first_farm-first_splash>=300,'less than five seconds of splash'
+        assert len(positions)>1,'workers did not move'
+        result=dict(target=target,ips=speed,firstSplashSeconds=first_splash/60,preparationReadySeconds=ready_frame/60,
+                    firstCompleteFarmSeconds=first_farm/60,visitedHeadPositions=len(positions))
+        print(result,flush=True);results.append(result)
+        lib.retro_unload_game();lib.retro_deinit()
+Path('build/jaxe-startup.json').write_text(json.dumps(results,indent=2)+'\n')

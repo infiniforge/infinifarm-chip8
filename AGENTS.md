@@ -204,3 +204,15 @@ Produce "infinifarm.megachip.ch8".
 Build, test and launch using "xdg-open". Verify actual simulation behavior, terrain meshing, sprite rendering, audio and long-term stability.
 
 Update the repository documentation and AGENTS.md. Commit and push the completed implementation.
+
+## Startup and practical speed
+
+All completed ROM targets must show the existing InfiniFarm splash image first.
+Prepare terrain and other required state while the splash remains visible.
+Begin the simulation as soon as preparation is complete and the splash has been
+visible for at least five seconds, using the 60 Hz timer; do not add a fresh
+five-second wait after preparation. Batch the initial field drawing so it does
+not visibly crawl row by row. Keep emulator speeds within ranges supported by
+established CHIP-8 emulators, and test the slow default rate as well as the
+recommended rate. Do not introduce an InfiniPlay-only instruction or memory
+extension to improve speed.

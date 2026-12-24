@@ -1,0 +1,11 @@
+{
+  "tickrate": 1000,
+  "maxSize": 3584,
+  "shiftQuirks": false,
+  "loadStoreQuirks": false,
+  "logicQuirks": false,
+  "clipQuirks": false,
+  "vBlankQuirks": false,
+  "fillColor": "#FFFFFF",
+  "backgroundColor": "#000000"
+}

@@ -9,6 +9,13 @@ Requires Node.js (18+) and a POSIX shell. The Octo compiler is vendored, so buil
     ./build.sh all   # completed targets: chip8 and schip
     xdg-open "$PWD/infinifarm.ch8"
 
+Cold launches display the InfiniFarm splash while preparing the farm. Simulation
+starts once preparation and the five-second minimum are both complete. Initial
+terrain is drawn in tall strips rather than row by row. For practical simulation
+speed, use 50,000–60,000 instructions/second; Octo/C-Octo presets are in `config/`.
+This remains standard CHIP-8 bytecode and memory. See [startup, timing and the
+InfiniPlay APK build limitation](docs/startup.md).
+
 Controls: CHIP-8 key **5** pauses/resumes, **0** resets. This port concentrates on the autonomous simulation; workers are not directly steered.
 
 ## Phase 1 milestone
@@ -35,4 +42,4 @@ The 128×64 version increases capacity to 32 workers and uses a 1,024-byte packe
 
 Ants now draw only changed body pixels; falling grains use one two-row sprite except at horizontal wrap seams. SUPER-CHIP terrain access selects a page directly, and collapse steps run in bounded batches between input polls. Both targets retain original CHIP-8 memory-access compatibility.
 
-Against milestone `9e02b05`, the fixed 5,000-cycle benchmark uses about 6% fewer CHIP-8 processing instructions and 10% fewer SUPER-CHIP instructions, with 63% and 76% fewer sprite calls. Large-collapse sprite calls are halved. Both ROMs still fit in 4 KiB. See [the measured results and reproduction commands](docs/optimization.md).
+Against milestone `9e02b05`, the fixed 5,000-cycle benchmark uses about 6% fewer CHIP-8 processing instructions and 11% fewer SUPER-CHIP instructions, with 63% and 76% fewer sprite calls. Large-collapse sprite calls are halved. Both ROMs still fit in 4 KiB. See [the measured results and reproduction commands](docs/optimization.md).

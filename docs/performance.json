@@ -6,7 +6,7 @@
   "targets": {
     "chip8": {
       "beforeROM": 2341,
-      "afterROM": 2471,
+      "afterROM": 2600,
       "identicalLogicalStates": true,
       "results": [
         {
@@ -21,8 +21,8 @@
         {
           "name": "2048 terrain flips",
           "beforeInstructions": 83968,
-          "afterInstructions": 83968,
-          "instructionReductionPercent": 0,
+          "afterInstructions": 88064,
+          "instructionReductionPercent": -4.88,
           "beforeDraws": 2048,
           "afterDraws": 2048,
           "drawReductionPercent": 0
@@ -30,8 +30,8 @@
         {
           "name": "5000 colony cycles",
           "beforeInstructions": 9581672,
-          "afterInstructions": 9031158,
-          "instructionReductionPercent": 5.75,
+          "afterInstructions": 9045540,
+          "instructionReductionPercent": 5.6,
           "beforeDraws": 46004,
           "afterDraws": 16999,
           "drawReductionPercent": 63.05
@@ -39,8 +39,8 @@
         {
           "name": "large fixed collapse",
           "beforeInstructions": 1516976,
-          "afterInstructions": 1371731,
-          "instructionReductionPercent": 9.57,
+          "afterInstructions": 1382331,
+          "instructionReductionPercent": 8.88,
           "beforeDraws": 5300,
           "afterDraws": 2650,
           "drawReductionPercent": 50
@@ -49,7 +49,7 @@
     },
     "schip": {
       "beforeROM": 3375,
-      "afterROM": 3391,
+      "afterROM": 3520,
       "identicalLogicalStates": true,
       "results": [
         {
@@ -64,8 +64,8 @@
         {
           "name": "2048 terrain flips",
           "beforeInstructions": 151552,
-          "afterInstructions": 123904,
-          "instructionReductionPercent": 18.24,
+          "afterInstructions": 128000,
+          "instructionReductionPercent": 15.54,
           "beforeDraws": 2048,
           "afterDraws": 2048,
           "drawReductionPercent": 0
@@ -73,8 +73,8 @@
         {
           "name": "5000 colony cycles",
           "beforeInstructions": 4314573,
-          "afterInstructions": 3864308,
-          "instructionReductionPercent": 10.44,
+          "afterInstructions": 3835943,
+          "instructionReductionPercent": 11.09,
           "beforeDraws": 22256,
           "afterDraws": 5410,
           "drawReductionPercent": 75.69
@@ -82,8 +82,8 @@
         {
           "name": "large fixed collapse",
           "beforeInstructions": 13790625,
-          "afterInstructions": 12058563,
-          "instructionReductionPercent": 12.56,
+          "afterInstructions": 12142403,
+          "instructionReductionPercent": 11.95,
           "beforeDraws": 41920,
           "afterDraws": 20960,
           "drawReductionPercent": 50

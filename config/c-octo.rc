@@ -1,0 +1,12 @@
+# 1,000 standard instructions per 60 Hz frame = 60,000 instructions/second.
+# Use: octo-run infinifarm.ch8 -c config/c-octo.rc
+core.tickrate=1000
+core.max_rom=3584
+quirks.shift=0
+quirks.loadstore=0
+quirks.logic=0
+quirks.clip=0
+quirks.vblank=0
+color.plane0=000000
+color.plane1=FFFFFF
+color.background=000000

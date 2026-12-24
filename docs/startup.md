@@ -1,0 +1,93 @@
+# Splash-first startup and emulator speed
+
+Both completed targets show the original 48×32 InfiniFarm splash centered in the
+64×32 low-resolution display. The SUPER-CHIP target changes to 128×64 only when
+it is ready to draw the farm. Terrain preparation makes no display writes.
+
+The 60 Hz delay timer is eight bits wide. Two countdown stages keep the splash
+visible for at least five seconds, allowing for timer-write phase. Preparation
+polls that clock as it works. If preparation takes longer, startup proceeds
+immediately when preparation completes; it does not wait another five seconds.
+Key 0 resets the farm directly and does not replay the cold-boot splash.
+
+## Startup memory lifetimes
+
+The splash bitmap occupies the terrain's initial ROM-backed storage. It is read
+before preparation replaces it with the logical terrain map. All executable
+startup routines remain in ordinary immutable code, separate from ant records
+and terrain. Resets leave startup zero and rebuild the field without rereading
+the overwritten splash bitmap.
+
+The build checks exact terrain and ant allocation sizes, the scalar clear range,
+the skipped timing marker, immutable startup routine placement and the 4 KiB
+limit. Emulator tests reject reentry into cold startup after simulation starts.
+Explicitly parenthesized allocation expressions avoid Octo's right-to-left
+arithmetic changing the intended terrain size.
+
+## Initial drawing
+
+Terrain is initialized sixteen bytes at a time while the splash stays visible.
+At transition, the ground is drawn in tall strips (8×15 on CHIP-8, 16×16 on SUPER-CHIP) and its shaft/chamber
+holes are XORed out. CHIP-8 uses 33 farm-transition draw calls instead of 193;
+SUPER-CHIP uses 49 instead of 729. The splash itself uses 18 standard sprites.
+CHIP-8 stays within its original drawing instructions; SUPER-CHIP uses its standard 16×16 sprite opcode. The bottom tile reads its zero padding from the freshly prepared sky row, before any simulation update can add soil there.
+
+## Configurable speed
+
+CHIP-8 does not specify a universal instruction rate. The bundled JAXE core
+normally selects 1,000 instructions/second. A simulation with many terrain
+reads can be slow at that deliberately limited rate even on fast hardware.
+Octo's speed menu includes 1,000 cycles per 60 Hz frame (60,000 instructions per
+second), and C-Octo supports the same setting. This is separate from the timer
+frequency and does not change the 60 Hz minimum splash duration.
+
+Use [Octo options](../config/octo.json) or the [C-Octo preset](../config/c-octo.rc):
+
+    octo-run infinifarm.ch8 -c config/c-octo.rc
+
+Sources: [Octo speed menu](https://github.com/JohnEarnest/Octo/blob/76f816c8e36891478e1caf5209d85a95d16a38dc/index.html#L37),
+[C-Octo options](https://github.com/JohnEarnest/c-octo/blob/main/src/octo_emulator.h),
+and [C-Octo per-program configuration](https://github.com/JohnEarnest/c-octo#running-programs).
+
+### InfiniPlay integration
+
+The ROM entry jump skips an eight-byte marker at file offset 2: ASCII `IFARM8`,
+version byte 1, and architecture byte 0 (CHIP-8), 1 (SUPER-CHIP), or 2 (XO-CHIP).
+This is ordinary skipped data, not a CPU extension. It permits a frontend to
+select timing independently of the filename.
+
+The app-owned InfiniPlay source change recognizes that marker only for its JAXE
+profiles and supplies the existing `jaxe_cpu_requency=50000` option, preserving
+other games' default timing and quirks. The native core's option spelling is
+intentional. Its Java policy tests pass. An APK rebuild is currently blocked by
+the existing `libraries/libinfinifx` checkout/lock mismatch; that dependency work
+was not overwritten. Until a rebuilt APK is installed, existing InfiniPlay
+installations continue to use their current clock.
+
+## Verification
+
+    node tests/startup.js chip8
+    node tests/startup.js schip
+    python3 tests/jaxe-startup.py /path/to/libjaxe.so
+
+The first suite checks the exact splash pixels, absence of preparation-time
+screen writes, minimum duration, immediate continuation after slow preparation,
+reset safety after arbitrary previous ant-record contents, and both load/store/shift
+quirk profiles at 200, 1,000, 12,000, 50,000 and 60,000 instructions/second.
+The native test uses a supplied existing Libretro core, renders real frames,
+compares a complete farm against logical terrain and ants, and observes worker
+movement. It does not install an app or claim on-device UI validation.
+
+Measured with `libjaxe.so` extracted from the local InfiniPlay 0.7.3 APK:
+
+| Target | Instructions/second | Preparation ready | First complete farm |
+| --- | ---: | ---: | ---: |
+| CHIP-8 | 1,000 | 1.98 s | 5.55 s |
+| CHIP-8 | 50,000 | 0.03 s | 5.03 s |
+| SUPER-CHIP | 1,000 | 5.87 s | 6.40 s |
+| SUPER-CHIP | 50,000 | 0.12 s | 5.03 s |
+
+These are emulated frame times from the core, not Android wall-clock timings.
+At the slow rate, the draw transition itself takes about half a second; at the
+recommended rate it completes within a frame. Simulation memory, soil, births,
+aging, collision and collapse checks remain covered by the existing suites.

@@ -19,6 +19,14 @@ The VMU uses its LCD as terrain, 64 scalar scratch bytes, 84 ant bytes at bank-1
 
 The 64×32 world widens the original 48×32 world. Larger targets use 128×64 and double ground depth/target sector spacing. Chamber and two-cell body geometry stay in logical pixels; a larger world provides more territory and population rather than duplicating every cell. Original 16-way headings are derived on demand; the stored state retains two age bits, three fractional-phase bits and three tail-direction bits.
 
-One worker update or a bounded batch of up to eight collapse-step calls is scheduled per iteration. An aligned empty source byte may skip eight cells in one call. Full-top scans process one column per iteration. This bounds expensive terrain work and avoids the VMU's all-workers-per-frame deadline and birth-throttle mechanism. A rejected soil landing defers excavation until the next eligible tick, instead of an unbounded retry loop. Classic CHIP-8 has no equivalent VMU save slots or exit-save BIOS; persistence is left to emulator save states. Direct worker steering and VMU splash/menu/audio assets are outside this autonomous-port UI.
+One worker update or a bounded batch of up to eight collapse-step calls is scheduled per iteration. An aligned empty source byte may skip eight cells in one call. Full-top scans process one column per iteration. This bounds expensive terrain work and avoids the VMU's all-workers-per-frame deadline and birth-throttle mechanism. A rejected soil landing defers excavation until the next eligible tick, instead of an unbounded retry loop. Classic CHIP-8 has no equivalent VMU save slots or exit-save BIOS; persistence is left to emulator save states. Direct worker steering and VMU menu/audio assets are outside this autonomous-port UI. The original splash bitmap is reused at cold startup.
 
 The progressive collapse follows the same cone and soil-conservation rules using per-cell reads instead of the VMU's six-byte row caches. Exact random paths and settling arrangements need not match the VMU: native CHIP-8 randomness and a wider world change the sequence of random decisions. The logical rules, not VMU addresses or instruction scheduling, are the port specification.
+
+
+## Splash startup
+
+The VMU splash bitmap is reused without modifying the VMU checkout. Its bitmap storage is reclaimed as terrain data after its final use; all
+executable startup routines remain in immutable code; see [startup memory lifetimes](startup.md). The normal
+runtime code, active ant records and terrain do not alias. Scalar state is
+cleared explicitly, and births initialize all four bytes of each new record.

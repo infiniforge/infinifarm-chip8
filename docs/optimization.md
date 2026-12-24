@@ -13,15 +13,15 @@ The baseline is functional SUPER-CHIP milestone `9e02b05`. Measurements use the 
 
 | Workload | CHIP-8 | SUPER-CHIP |
 | --- | ---: | ---: |
-| Processing instructions, 5,000 colony cycles | 9,581,672 → 9,031,158 (−5.75%) | 4,314,573 → 3,864,308 (−10.44%) |
+| Processing instructions, 5,000 colony cycles | 9,581,672 → 9,045,540 (−5.60%) | 4,314,573 → 3,835,943 (−11.09%) |
 | Sprite calls, same colony run | 46,004 → 16,999 (−63.05%) | 22,256 → 5,410 (−75.69%) |
-| Processing instructions, large collapse | 1,516,976 → 1,371,731 (−9.57%) | 13,790,625 → 12,058,563 (−12.56%) |
-| Sprite calls, same large collapse | 5,300 → 2,650 (−50%) | 41,920 → 20,960 (−50%) |
+| Processing instructions, large collapse | 1,516,976 → 1,382,331 (−8.88%) | 13,790,625 → 12,142,403 (−11.95%) |
+| Sprite calls, same large collapse | 5,300 → 2,650 (−50.00%) | 41,920 → 20,960 (−50.00%) |
 | 4,096 terrain reads | 94,208 → 94,208 | 161,792 → 134,144 (−17.09%) |
-| 2,048 terrain flips | 83,968 → 83,968 | 151,552 → 123,904 (−18.24%) |
-| ROM size | 2,341 → 2,471 bytes | 3,375 → 3,391 bytes |
+| 2,048 terrain flips | 83,968 → 88,064 (+4.88%) | 151,552 → 128,000 (−15.54%) |
+| ROM size | 2,341 → 2,600 bytes | 3,375 → 3,520 bytes |
 
-The drawing helpers trade a small ROM increase for fewer sprite calls. Both targets remain within the 4 KiB address space; their last occupied addresses are `$ba6` and `$f3e`. The old-body snapshot needs three additional working bytes. The machine-readable report is [performance.json](performance.json).
+The drawing helpers trade a small ROM increase for fewer sprite calls. Both targets remain within the 4 KiB address space; their last occupied addresses are `$c27` and `$fbf`. The old-body snapshot needs three additional working bytes. The machine-readable report is [performance.json](performance.json). The SUPER-CHIP payload has 64 bytes of headroom. Shared address calculation now costs two extra instructions per terrain flip on CHIP-8, freeing ROM space for startup; the complete colony workload still uses fewer instructions overall. See [splash startup](startup.md) for startup memory lifetimes and measured native-core timings.
 
 The final terrain, live ant records, tick and population match the baseline exactly after both the colony benchmark and large collapse. This verifies the fixed seed/workloads, not every possible random history or input sequence. The reduction in draw instructions can particularly help interpreters that synchronize drawing to vblank, but that timing benefit has not been measured on a specific device.
 
