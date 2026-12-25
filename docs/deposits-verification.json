@@ -1,0 +1,171 @@
+{
+  "build": 24,
+  "change": "Every successful deposit queues local collapse, regardless of depth",
+  "groundRule": "Unchanged: update only when deepest landing of complete collapse is above current reference",
+  "targets": {
+    "chip8": {
+      "filename": "infinifarm-b24.ch8",
+      "romBytes": 3508,
+      "sha256": "66c2005591d6b3b1d6672189382d56b370be25d67fa4a2138a8a37ba8dd773a3",
+      "codeEnd": 3608,
+      "addressEnd": 4020
+    },
+    "schip": {
+      "filename": "infinifarm-b24.schip.ch8",
+      "romBytes": 3559,
+      "sha256": "2799009f74655b4a0d52649816ab2a19f7f93d9ba7434a3c258a060f30b34222",
+      "codeEnd": 3544,
+      "addressEnd": 4071
+    },
+    "xo": {
+      "filename": "infinifarm-b24.xo.ch8",
+      "romBytes": 4414,
+      "sha256": "be8a5f1a0639934b324e51336f3dfe7832992150e5752eb67fa8bafa76b0f5e3",
+      "codeEnd": 3968,
+      "addressEnd": 4926
+    },
+    "megachip": {
+      "filename": "infinifarm-b24.megachip.ch8",
+      "romBytes": 65024,
+      "sha256": "4085a0a68e6f3fd29a83a6f0774382c76398002cbbb61412a88ea215c497607f",
+      "codeEnd": 4080,
+      "addressEnd": 65536
+    }
+  },
+  "tests": {
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "depthCases": [
+      "above ground",
+      "at ground",
+      "below ground",
+      "bottom row"
+    ],
+    "surfaceSuiteTargets": [
+      "chip8",
+      "schip",
+      "xo",
+      "megachip"
+    ],
+    "undergroundDropFixturesPerProfile": 12,
+    "undergroundChecks": [
+      "full shaft fall",
+      "queued local collapse",
+      "settlement terminates",
+      "soil conserved each iteration",
+      "deepest landing preserves ground",
+      "Mega framebuffer exact after settling"
+    ],
+    "megaGroundAndRenderingSuites": true
+  },
+  "endurance": [
+    {
+      "target": "chip8",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 22141,
+      "peak": 4,
+      "growth": 14,
+      "decline": 14,
+      "slides": 6157,
+      "soil": 1393,
+      "seconds": 15.705,
+      "maxStagnant": 0,
+      "instructions": 79367862,
+      "maxStack": 6,
+      "reads": 3418006,
+      "writes": 865117,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 1322.7977,
+      "timerTicks": 79367
+    },
+    {
+      "target": "schip",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 25261,
+      "peak": 4,
+      "growth": 12,
+      "decline": 12,
+      "slides": 6225,
+      "soil": 1393,
+      "seconds": 26.099,
+      "maxStagnant": 0,
+      "instructions": 89694451,
+      "maxStack": 6,
+      "reads": 4325623,
+      "writes": 1664527,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 1494.9075166666667,
+      "timerTicks": 89694
+    },
+    {
+      "target": "xo",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 22808,
+      "peak": 3,
+      "growth": 13,
+      "decline": 12,
+      "slides": 6161,
+      "soil": 1393,
+      "seconds": 23.792,
+      "maxStagnant": 0,
+      "instructions": 83929530,
+      "maxStack": 6,
+      "reads": 5140931,
+      "writes": 2148284,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 1398.8255,
+      "timerTicks": 83929
+    }
+  ],
+  "nativeMega": {
+    "core": "InfiniPlay Cadmium Mega adapter 2 (native arm64-v8a)",
+    "romSha256": "4085a0a68e6f3fd29a83a6f0774382c76398002cbbb61412a88ea215c497607f",
+    "seed": 731,
+    "frames": 45005,
+    "emulatedSeconds": 900.1,
+    "instructionCeiling": 500000,
+    "soil": 8417,
+    "populations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "observedIncreases": 21,
+    "observedDecreases": 20,
+    "midOperationSamples": [
+      {
+        "frame": 7900,
+        "soil": 8418
+      },
+      {
+        "frame": 34950,
+        "soil": 8411
+      },
+      {
+        "frame": 38600,
+        "soil": 8416
+      },
+      {
+        "frame": 39050,
+        "soil": 8412
+      },
+      {
+        "frame": 41850,
+        "soil": 8409
+      }
+    ],
+    "settlingFrames": 5,
+    "colors": 45,
+    "distinctSampledFrames": 897,
+    "nonzeroPcmBatches": 642,
+    "shutdown": false
+  }
+}

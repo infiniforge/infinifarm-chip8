@@ -12,12 +12,11 @@ function place(m,x,j=0){
  const before=m.soil(),ground=m.get('ground-level'),map=Buffer.from(e.m.slice(cfg.labels.terrain,cfg.labels['terrain-end']));m.call('drop-found');
  assert.equal(e.v[0],1);assert.equal(m.soil(),before);
  const added=[];for(let y=0;y<cfg.HEIGHT;y++)for(let xx=0;xx<cfg.WIDTH;xx++)if(m.bit(xx,y)&&!(map[y*cfg.ROW_BYTES+(xx>>3)]&(128>>(xx&7))))added.push([xx,y]);
- assert.equal(added.length,1);const [lx,ly]=added[0],trigger=ly<=ground;
- assert.equal(m.get('mode'),trigger?1:0);assert.equal(m.get('surface-active'),trigger?1:0);
- if(trigger){assert.equal(m.get('center'),lx);assert.equal(m.get('floor'),Math.min(cfg.HEIGHT,ly+2));}
+ assert.equal(added.length,1);const [lx,ly]=added[0];
+ assert.equal(m.get('mode'),1);assert.equal(m.get('surface-active'),1);
+ assert.equal(m.get('center'),lx);assert.equal(m.get('floor'),Math.min(cfg.HEIGHT,ly+2));
  const iterations=settle(m);
- if(trigger)assert(m.get('ground-level')<=ground,'ground moved downward');
- else assert.equal(m.get('ground-level'),ground,'below-ground landing changed reference');
+ assert(m.get('ground-level')<=ground,'ground moved downward');
  return iterations;
 }
 for(const quirks of [false,true]){
@@ -48,8 +47,7 @@ for(const quirks of [false,true]){
  m.terrain((x,y)=>x===cfg.WIDTH/2&&y===cfg.HEIGHT-1);m.set('mode',0);m.set('ground-level',cfg.HEIGHT);if(target==='megachip')m.set('sky-level',cfg.HEIGHT);total+=place(m,0);
  assert(m.bit(0,cfg.HEIGHT-1));assert.equal(m.soil(),1);
  m.terrain((x,y)=>y===cfg.HEIGHT-1);m.set('mode',0);m.set('ground-level',cfg.HEIGHT-1);if(target==='megachip')m.set('sky-level',cfg.HEIGHT-1);total+=place(m,0);
- // A landing below the settled reference transfers soil without queuing gravity.
- // Equal-height and higher landings still trigger it (strictly greater Y skips).
+ // Every successful deposit queues settling, regardless of ground reference.
  for(const landing of [cfg.GROUND-1,cfg.GROUND,cfg.GROUND+1,cfg.HEIGHT-1]){
   m.terrain((x,y)=>y>=landing+1||(x===cfg.WIDTH/2&&y===cfg.HEIGHT-1));
   m.set('ground-level',cfg.GROUND);if(target==='megachip')m.set('sky-level',cfg.GROUND);m.set('mode',0);m.set('surface-active',0);
@@ -58,9 +56,10 @@ for(const quirks of [false,true]){
   e.v[6]=sx;e.v[7]=sy;e.v[8]=0;e.v[14]=0;
   const soil=m.soil();m.call('drop-found');assert.equal(e.v[0],1);assert.equal(m.soil(),soil);
   assert(m.bit(0,landing),'soil must still be deposited');
-  assert.equal(m.get('mode'),landing>cfg.GROUND?0:1,'only below-ground landings skip collapse');
-  if(landing>cfg.GROUND){assert.equal(m.get('ground-level'),cfg.GROUND);assert.equal(m.get('surface-active'),0);}
-  else total+=settle(m);
+  assert.equal(m.get('mode'),1,'every deposit must queue collapse');
+  assert.equal(m.get('surface-active'),1);
+  total+=settle(m);
+  if(landing>cfg.GROUND)assert.equal(m.get('ground-level'),cfg.GROUND,'deep landing lowered ground');
  }
  // A grain can continue into a lower valley rather than stopping at the first cone floor.
  const valley=x=>{const d=Math.min(x,cfg.WIDTH-x);return Math.min(cfg.HEIGHT-3,cfg.GROUND+Math.min(d,6));};

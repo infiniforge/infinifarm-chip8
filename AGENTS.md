@@ -372,3 +372,14 @@ Mega now omits unused monochrome overlay state and XO color scratch, allowing
 six 16-row framebuffer groups to remain in the final build. Keep controls polled
 during the sky row-band refresh. The low Mega state is 52 bytes; code ends at
 `$0ffa`. Do not reintroduce unused fields without checking 12-bit code reach.
+
+
+### Every deposit triggers settling (build 24)
+
+The user removed the below-ground exemption. After every successful completed
+grain fall/transfer, queue the local collapse unconditionally, including at
+underground landings. This overrides all earlier instructions to suppress that
+trigger below ground. Keep the build-23 deepest-landing ground update, ant target
+offset, sky boundary and occupied-landing rejection/recovery rules. Test below,
+at and above ground; underground settling must conserve soil, terminate and
+leave ground unchanged when its deepest landing is below the reference.

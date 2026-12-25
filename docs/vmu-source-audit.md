@@ -70,3 +70,9 @@ across the completed collapse only if it has a smaller Y than the current ground
 reference. Mega's empty-sky/underground boundary and worker target depths follow
 this shared value. Source terrain, worker records and physics remain separate
 from the renderer's cached sky boundary. The original VMU checkout is unchanged.
+
+
+Build 24 removes the below-ground exemption: every successful deposit starts
+local settling, after the grain's full fall. The deepest-landing ground update
+and shared Mega sky boundary remain unchanged. This supersedes the historical
+build-19/build-23 trigger threshold described above.

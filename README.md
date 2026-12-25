@@ -48,7 +48,7 @@ SUPER-CHIP, XO-CHIP and Mega-Chip are functional below.
     node tests/phase1.js schip
     node tests/endurance.js schip
 
-SUPER-CHIP now runs a 64×32 logical colony with 32-worker capacity and draws each cell as a 2×2 block on its 128×64 display. Its packed terrain is 256 bytes and its build 23 ROM is 3,569 bytes, within 4 KiB. Both quirk profiles and a 100,000-iteration run pass births, aging, collapses, soil conservation and exact scaled display checks. See [resolution, spawning and scaling measurements](docs/scaling.md).
+SUPER-CHIP now runs a 64×32 logical colony with 32-worker capacity and draws each cell as a 2×2 block on its 128×64 display. Its packed terrain is 256 bytes and its build 24 ROM is 3,559 bytes, within 4 KiB. Both quirk profiles and a 100,000-iteration run pass births, aging, collapses, soil conservation and exact scaled display checks. See [resolution, spawning and scaling measurements](docs/scaling.md).
 
 ## Optimized code and drawing
 
@@ -120,8 +120,8 @@ browser-preview harness tests. Device viewing/listening remains user-verifiable.
 
 ## Surface settling (build 17)
 
-A grain deposited at or above the current ground level starts a local collapse
-at its landing column; below-ground landings skip this trigger. Unsupported neighboring surface grains continue downhill,
+Every successfully deposited grain starts a local collapse at its landing
+column, including underground landings. Unsupported neighboring surface grains continue downhill,
 producing supported slopes instead of tall vertical piles. Ground height updates after settling only when the deepest landing lies above
 the current reference. All four targets
 share this behavior. See [the algorithm and validation](docs/surface.md).
@@ -130,9 +130,8 @@ Ants' tunnel and room targets now begin at the recalculated ground level minus
 two cells, clamped at the top of the screen. Existing deeper target spacing and
 bottom limits are preserved. See [build 19 validation](docs/targets-verification.json).
 
-Build 23 completes each grain's vertical and diagonal fall before checking its
-final landing against ground level. Grains can enter underground shafts without
-triggering a terrain collapse. See [falling-grain verification](docs/drops-verification.json).
+Build 24 completes each grain's vertical and diagonal fall, then triggers local
+settling regardless of its depth. See [current verification](docs/deposits-verification.json).
 
 The completed collapse can raise the ground reference (smaller Y), never lower
 it. Ant targets and Mega's blue-sky/black-underground boundary share that value.

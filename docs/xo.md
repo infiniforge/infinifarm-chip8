@@ -111,7 +111,7 @@ volume on a device have not been verified.
 | Logical ant mask | 256 |
 | Total mutable program state | 762 |
 
-Build 23 executable code ends at `$0f8a`; calls and jumps remain within 12-bit reach.
+Build 24 executable code ends at `$0f80`; calls and jumps remain within 12-bit reach.
 The build checks map and ant allocations, executable reach and the 64 KiB limit.
 Tests guard writes, reads, instruction compatibility and stack depth. The mutable
 state total excludes emulator-owned display, interpreter, font and stack storage.

@@ -1,4 +1,4 @@
-# Ground, deposited soil and settling — build 23
+# Ground, deposited soil and settling — build 24
 
 `ground-level` starts at the initial GROUND constant. After a complete collapse,
 use its deepest landed grain only if that grain has a smaller Y than the current
@@ -15,10 +15,10 @@ one row, horizontal coordinates wrap, and the bottom bounds the work. The grain
 does not pass through solid terrain. Its whole fall finishes before the terrain
 collapse decision is made.
 
-Only a final landing at or above the shared reference (`landing Y <= ground`)
-queues local settling. A below-ground landing transfers the soil normally,
-changes only source and destination cells, and leaves the reference and collapse
-mode alone. Rejected source/occupied landings preserve the map and invalidate
+Every successful final landing queues local settling, including below-ground
+landings. The individual transfer initially changes only source and destination;
+the subsequent collapse can move surrounding terrain. Ground level no longer
+gates the trigger. Rejected source/occupied landings preserve the map and invalidate
 the worker's target, allowing another route instead of repeating a blocked funnel.
 
 ## Local and ordinary collapse
@@ -61,15 +61,15 @@ Run these for chip8, schip, xo and megachip:
     node tests/phase1.js TARGET
 
 The drop fixtures check both diagonal directions, byte/page boundaries, wrapping,
-shaft-bottom landings, exactly two map changes, soil conservation and no
-underground collapse. Ground fixtures check deepest landings across sweeps,
+shaft-bottom landings, exactly two map changes, soil conservation and successful
+underground settling. Ground fixtures check deepest landings across sweeps,
 no downward updates, occupied-drop target recovery and Mega framebuffer pixels
 on both sides of the sky boundary. The target suite covers 2,040 cases per
 quirk profile. Repeated surface deposits, sparse/full-top fallback, ordinary and
 cascading collapses, trapped excavation, birth/aging, memory bounds and both
 shift/load-store quirk profiles are covered by the combined suites.
 
-Final ROM sizes are 3,518 / 3,569 / 4,414 / 65,024 bytes. Monochrome ROMs remain
+Final ROM sizes are 3,508 / 3,559 / 4,414 / 65,024 bytes. Monochrome ROMs remain
 within the original 4 KiB address space, and all code remains within 12-bit
 call/jump reach. Mega omits unused monochrome/XO scratch and shares its terrain
 page selector; its six 16-row framebuffer groups keep addressing fast.
@@ -77,15 +77,16 @@ At 500,000 instructions/second, Mega preparation takes about 5.98 simulated
 seconds and the first farm appears at 6.02 seconds. The existing splash remains
 visible throughout, with the five-second minimum preserved.
 
-[Build 23 evidence](drops-verification.json) records hashes, current tests,
-endurance and native-core results. [Build 17](surface-verification.json) and
+[Build 24 evidence](deposits-verification.json) records the current hashes and
+verification. [Build 23 evidence](drops-verification.json) describes the prior
+below-ground exemption, removed in build 24. [Build 17](surface-verification.json) and
 [build 19](targets-verification.json) reports remain historical. Native checks
 and an `xdg-open` dispatch do not establish Android viewing or speaker quality.
 
 
-The final native Mega run completed 45,005 frames (900.1 simulated seconds),
+The build-23 native Mega run completed 45,005 frames (900.1 simulated seconds),
 with conserved 8,417 soil cells at completed operation boundaries, 21 population
 increases and 19 decreases, 1–6 workers, 45 colors, PCM output and no shutdown.
 The first three ROMs pass 100,000-iteration endurance checks with no stagnant
-samples. Their tested build-21 bytes are identical to the final numbered files;
+samples. Their tested build-21 bytes were identical to the build-23 numbered files;
 subsequent edits only compacted/optimized Mega state and addressing.

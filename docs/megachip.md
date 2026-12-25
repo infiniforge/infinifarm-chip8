@@ -184,7 +184,7 @@ These are native-core results, not Android Activity screenshots or speaker tests
 ## Build 17 surface update
 
 [Local surface settling](surface.md) uses the same compact terrain map. Executable
-code ended at `$0ffc` in build 17; the current build ends at `$0ffa` (six bytes
+code ended at `$0ffc` in build 17; the current build ends at `$0ff0` (16 bytes
 below the call/jump boundary). To fit the shared
 physics, framebuffer addressing now selects one of six 16-logical-row groups
 and adds the remaining row/column offset; framebuffer and asset locations are
@@ -208,19 +208,19 @@ the requested byte offset for cached-byte writes. See [build 20 verification](dr
 
 
 
-## Current surface and sky behavior — build 23
+## Current surface and sky behavior — build 24
 
 See [the complete ground/deposition rules](surface.md). The deepest landing of a
 completed collapse can raise the shared ground reference; it never lowers it.
 Worker targets begin two cells above that reference. A grain finishes its own
-vertical/diagonal fall before testing whether a local collapse is needed.
-Below-ground final landings skip that trigger. Mega's blue/black empty-space
+vertical/diagonal fall, then always triggers local settling. Underground landings
+are included; the old ground-level exemption is removed. Mega's blue/black empty-space
 boundary follows the same reference, refreshing only the intervening row band.
 
 Unused monochrome overlay and XO scratch fields are omitted on Mega. The low
-state is 52 bytes; executable code ends at `$0ffa`, with six bytes of headroom.
+state is 52 bytes; executable code ends at `$0ff0`, with 16 bytes of headroom.
 Framebuffer addressing retains six 16-logical-row groups, adding `255 + 255 + 2`
 per row within the group. Reduced texture arithmetic preserves the same low two
 color bits. Current preparation/first-farm timing is 5.98/6.02 simulated seconds
 at 500,000 instructions/second. Earlier timings above describe older builds.
-[Final verification](drops-verification.json) records the current ROM hashes.
+[Current verification](deposits-verification.json) records the current ROM hashes.
