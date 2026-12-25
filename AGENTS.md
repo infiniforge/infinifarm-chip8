@@ -297,9 +297,25 @@ See `docs/megachip.md` for current memory layout, evidence and limitations.
 ### Build 16 publication
 
 `releases/b16.json` and `releases/b16.sha256` record the four immutable release
-artifacts. Publish the existing current build without advancing its number.
+artifacts published for build 16. Keep those files immutable; subsequent changes
+advance the build number normally.
 InfiniPlay now has a separate Cadmium Mega frontend and a logarithmic speed
 control for all four profiles; JAXE itself still has no Mega instructions.
 The new frontend supplies a full-period random source, and native tests verify
 natural population growth/aging and PCM over 15 emulated minutes. Keep native
 checks distinct from on-device acceptance.
+
+
+### Settling deposited soil (build 17)
+
+The user requested terrain-derived ground height after collapse and a local
+collapse at each newly deposited grain's column. This overrides the original
+VMU's unrelaxed top deposition. Keep the shared gravity/conservation kernel.
+`ground-level` caches the focused column's first solid cell (HEIGHT if empty),
+not a global average or the original GROUND rendering horizon. Refresh it after
+every completed collapse. Local cones extend two rows below the new grain so
+diagonal falls fit the existing narrowing cone; follow unsupported neighboring
+surface grains downhill. Bound work between input polls, handle empty/bottom
+columns and horizontal wrapping, and conserve soil. Run `tests/surface.js` for
+all targets plus the simulation/rendering suites. The user explicitly requested
+opening the numbered Mega ROM with `xdg-open` when this change is complete.

@@ -48,7 +48,7 @@ SUPER-CHIP, XO-CHIP and Mega-Chip are functional below.
     node tests/phase1.js schip
     node tests/endurance.js schip
 
-SUPER-CHIP now runs a 64×32 logical colony with 32-worker capacity and draws each cell as a 2×2 block on its 128×64 display. Its packed terrain is 256 bytes and its ROM is 3,223 bytes, within 4 KiB. Both quirk profiles and a 100,000-iteration run pass births, aging, collapses, soil conservation and exact scaled display checks. See [resolution, spawning and scaling measurements](docs/scaling.md).
+SUPER-CHIP now runs a 64×32 logical colony with 32-worker capacity and draws each cell as a 2×2 block on its 128×64 display. Its packed terrain is 256 bytes and its build 17 ROM is 3,466 bytes, within 4 KiB. Both quirk profiles and a 100,000-iteration run pass births, aging, collapses, soil conservation and exact scaled display checks. See [resolution, spawning and scaling measurements](docs/scaling.md).
 
 ## Optimized code and drawing
 
@@ -116,3 +116,12 @@ ROM instructions. Its recommended profile is 500,000 instructions/second with
 See [Mega architecture, controls, compatibility and verification](docs/megachip.md).
 The 65,024-byte ROM passed long simulation, native Cadmium RGB/PCM checks and
 browser-preview harness tests. Device viewing/listening remains user-verifiable.
+
+
+## Surface settling (build 17)
+
+Every excavated grain deposited at the surface now starts a local collapse at
+its landing column. Unsupported neighboring surface grains continue downhill,
+producing supported slopes instead of tall vertical piles. Ground height is
+read from the current terrain and refreshed after settling. All four targets
+share this behavior. See [the algorithm and validation](docs/surface.md).

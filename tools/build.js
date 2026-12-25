@@ -23,7 +23,7 @@ function preprocess(text,target) {
 function build(target){
  const cfg=configs[target];if(!cfg)throw Error('Unknown target '+target);
  cfg.TARGET_ID={chip8:0,schip:1,xo:2,megachip:3}[target];
- cfg.CLEAR_SIZE=target==='megachip'?36:target==='xo'?30:25;
+ cfg.CLEAR_SIZE=target==='megachip'?39:target==='xo'?33:28;
  cfg.ROW_BYTES=cfg.WIDTH/8;cfg.LAST_BYTE_X=cfg.WIDTH-8;
  cfg.ANTMASK=2**Math.ceil(Math.log2(cfg.MAXANTS*4))-1;
  cfg.INIT_ROWS=16/cfg.ROW_BYTES;cfg.CHAMBER_CELLS=target==='megachip'?15:6;
@@ -41,7 +41,7 @@ function build(target){
  const assetSource=mega?source.replace('@mega-palette@',mega.palette.join(' ')).replace('@mega-spawn-pcm@',mega.spawn.join(' ')).replace('@mega-despawn-pcm@',mega.despawn.join(' ')).replace('@mega-ants@',mega.atlas.slice(0,288).join(' ')+'\n: mega-ants-frame1\n'+mega.atlas.slice(288).join(' ')).replace('@mega-splash-frame@',mega.frame.join(' ')):source;
  const body=preprocess(assetSource,target).split('\n').map(line=>line.trim().startsWith(':org') ? line : line.replace(/\{ ([A-Z0-9_ /+*()\-]+) \}/g,(_,expr)=>String(Function(...Object.keys(cfg),'return '+expr)(...Object.values(cfg))))).join('\n');
  const constants=Object.entries(cfg).map(([k,v])=>`:const ${k} ${v}`).join('\n');
- const fixed=target==='megachip'?Array.from({length:24},(_,j)=>`:const mega-frame-g${j} ${16384+j*2048}`).join('\n')+'\n':'';
+ const fixed=target==='megachip'?Array.from({length:6},(_,j)=>`:const mega-frame-g${j} ${16384+j*8192}`).join('\n')+'\n':'';
  const megaBody=target==='megachip'?body.replace(/if ([^\n]+?) then idx ([\w-]+)/g,'if $1 begin idx $2 end'):body;
  const text=constants+'\n'+fixed+megaBody;
  const c=new Compiler(text);

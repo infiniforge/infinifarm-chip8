@@ -13,6 +13,14 @@ The tree contains one LC8670 assembly program, build counter/script, README/stat
 - `collapse_sparse`, `sandreset`, `sand`, `landing`: freeze ants, use a fixed inverted cone, scan source rows bottom-up, constrain destinations to the cone, prefer vertical falls over random diagonals, repeat until no movement. Subsequent sweeps start above the deepest changed destination. Never address a destination below the bottom display row.
 - Autonomous workers attempt to clear their buried body cells after a collapse. Excavation and collapse conserve soil exactly.
 
+## Requested surface-physics revision (build 17)
+
+New surface deposits now trigger local gravity and downhill continuation using
+the same collapse kernel. After any collapse, the focused column's actual ground
+height is recomputed from terrain. This is an intentional user-requested change
+to the VMU rules above; it does not alter the VMU repository. See
+[surface settling](surface.md).
+
 ## Platform adaptations
 
 The VMU uses its LCD as terrain, 64 scalar scratch bytes, 84 ant bytes at bank-1 $40–$93, row caches at $94–$a5, and BIOS flash staging at $7c–$ff. CHIP-8 has no framebuffer read instruction or VMU flash BIOS. This port uses an independent packed terrain bitmap and four-byte records `[x,y,age/phase/tail,target]`, with XOR overlays for monochrome displays. Ant rendering updates the body difference: a stationary worker needs no drawing, and an adjacent move changes only its old tail and new head. Falling grains use a two-row sprite, with individual points at the horizontal seam for clipping compatibility. Simulation scratch and terrain never alias executable instructions.

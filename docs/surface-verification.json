@@ -1,0 +1,189 @@
+{
+  "build": 17,
+  "targets": {
+    "chip8": {
+      "filename": "infinifarm-b17.ch8",
+      "romBytes": 3415,
+      "sha256": "fea790f2ef80c6d61758fbfc0473ed4656c7ef83863e107a0f89726a030c676a",
+      "codeEnd": 3516,
+      "addressEnd": 3927
+    },
+    "schip": {
+      "filename": "infinifarm-b17.schip.ch8",
+      "romBytes": 3466,
+      "sha256": "64c77cda7409518a713989ab6eaca251597d32b98204c8577ed4e987084223e0",
+      "codeEnd": 3452,
+      "addressEnd": 3978
+    },
+    "xo": {
+      "filename": "infinifarm-b17.xo.ch8",
+      "romBytes": 4414,
+      "sha256": "e4591a84a8629f934299d7df0dee59bf2f9c141ae529667c125019a392ac8fe0",
+      "codeEnd": 3874,
+      "addressEnd": 4926
+    },
+    "megachip": {
+      "filename": "infinifarm-b17.megachip.ch8",
+      "romBytes": 65024,
+      "sha256": "59496f7d426706091d9592bbe5a65f2b2355cf6ec74a31192754f70607daf4b7",
+      "codeEnd": 4092,
+      "addressEnd": 65536
+    }
+  },
+  "focusedTests": {
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "repeatedDepositsPerProfile": 72,
+    "otherFixtures": [
+      "all-column ground lookup",
+      "ordinary-collapse ground refresh",
+      "empty column",
+      "bottom-only terrain",
+      "wraparound",
+      "downhill continuation"
+    ],
+    "test": "node tests/surface.js TARGET"
+  },
+  "nativeMega": {
+    "core": "InfiniPlay Cadmium Mega adapter 2 (native arm64-v8a)",
+    "romSha256": "59496f7d426706091d9592bbe5a65f2b2355cf6ec74a31192754f70607daf4b7",
+    "seed": 731,
+    "frames": 45004,
+    "emulatedSeconds": 900.08,
+    "instructionCeiling": 500000,
+    "soil": 8417,
+    "populations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "observedIncreases": 22,
+    "observedDecreases": 21,
+    "midOperationSamples": [
+      {
+        "frame": 7900,
+        "soil": 8416
+      },
+      {
+        "frame": 32650,
+        "soil": 8409
+      },
+      {
+        "frame": 39850,
+        "soil": 8409
+      },
+      {
+        "frame": 44300,
+        "soil": 8409
+      }
+    ],
+    "settlingFrames": 4,
+    "colors": 45,
+    "distinctSampledFrames": 897,
+    "nonzeroPcmBatches": 676,
+    "shutdown": false
+  },
+  "endurance": [
+    {
+      "target": "chip8",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 14549,
+      "peak": 5,
+      "growth": 16,
+      "decline": 16,
+      "slides": 4166,
+      "soil": 1393,
+      "seconds": 9.628,
+      "maxStagnant": 0,
+      "instructions": 59761156,
+      "maxStack": 6,
+      "reads": 3047080,
+      "writes": 824062,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 996.0192666666667,
+      "timerTicks": 59761
+    },
+    {
+      "target": "schip",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 15073,
+      "peak": 5,
+      "growth": 16,
+      "decline": 14,
+      "slides": 4084,
+      "soil": 1393,
+      "seconds": 10.866,
+      "maxStagnant": 0,
+      "instructions": 62341562,
+      "maxStack": 6,
+      "reads": 4042190,
+      "writes": 1687022,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 1039.0260333333333,
+      "timerTicks": 62341
+    },
+    {
+      "target": "xo",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 12416,
+      "peak": 4,
+      "growth": 18,
+      "decline": 16,
+      "slides": 4141,
+      "soil": 1393,
+      "seconds": 15.546,
+      "maxStagnant": 0,
+      "instructions": 58246688,
+      "maxStack": 6,
+      "reads": 4781162,
+      "writes": 2149574,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 970.7781333333334,
+      "timerTicks": 58246
+    }
+  ],
+  "megaRenderingAndCapacity": {
+    "checks": [
+      "splash preparation and five-second minimum",
+      "RGB terrain and row/page seams",
+      "64 sprite orientation/frame/boundary cases",
+      "VMU PCM pitches",
+      "actual birth/retirement cues",
+      "mute/reset",
+      "63 packed records, scheduling, framebuffer and sprite bounds"
+    ],
+    "passed": true
+  },
+  "simulationSuite": {
+    "targets": [
+      "chip8",
+      "schip",
+      "xo",
+      "megachip"
+    ],
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "collapseFixturesPerProfile": 25,
+    "checks": [
+      "memory and instruction bounds",
+      "terrain addressing",
+      "occupancy",
+      "births and aging",
+      "trapped-worker excavation",
+      "cascading collapses",
+      "full-top fallback"
+    ],
+    "passed": true
+  }
+}

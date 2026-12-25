@@ -115,7 +115,8 @@ are additional emulator-owned memory.
 
 Mega is neither SUPER-CHIP nor XO bytecode. It uses `0011`, `01NN`, `02NN`,
 `03NN`, `04NN`, `0601`, `0700` and Mega sprite/presentation semantics. The older
-three target ROMs remain byte-identical to milestone `a0fb18d`.
+three target ROMs remained byte-identical to milestone `a0fb18d` during the
+Mega-only milestone. Build 17 changes shared surface physics on all targets.
 
 ## Verification
 
@@ -178,3 +179,14 @@ The build-16 [release manifest](../releases/b16.json) records exact hashes for a
 four variants and the new InfiniPlay native run: 900.08 emulated seconds,
 population 1–6, 24 observed increases, 21 decreases and 704 nonzero PCM batches.
 These are native-core results, not Android Activity screenshots or speaker tests.
+
+
+## Build 17 surface update
+
+[Local surface settling](surface.md) uses the same compact terrain map. Executable
+code ends at `$0ffc` (four bytes below the call/jump boundary). To fit the shared
+physics, framebuffer addressing now selects one of six 16-logical-row groups
+and adds the remaining row/column offset; framebuffer and asset locations are
+unchanged. Rendering checks cover the 15/16 and 79/80 row boundaries.
+The older verification report above describes its original milestone, not the
+new surface algorithm. Fresh build 17 evidence is in [surface verification](surface-verification.json).

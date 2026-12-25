@@ -73,6 +73,9 @@
 : sound-left 0
 : sound-delay 0
 #endif
+: ground-level 0
+: surface-active 0
+: surface-probe 0
 : clear-globals-end
 : collapse-pixels 0
 : collapse-pair 0
@@ -109,6 +112,7 @@
   v8 += 1
   if v8 != CLEAR_SIZE then
  again
+ v0 := GROUND put ground-level
  # Fill sixteen packed bytes per instruction. The row cursor stays in RAM
  # while all sixteen V registers hold the same byte pattern.
  v0 := 0 put row
@@ -197,6 +201,10 @@
   sparse-step
   jump iteration
  end
+ if v0 == 3 begin
+  surface-step
+  jump iteration
+ end
  get cursor
  ve := v0
  unpack
@@ -223,7 +231,10 @@
  put tick
  v1 := 3
  v0 &= v1
- if v0 == 0 then habitat
+ if v0 == 0 begin
+  get mode
+  if v0 == 0 then habitat
+ end
 #if mega
  mega-present
 #endif
@@ -546,12 +557,8 @@
  v0 := 0 put sparse-column put best-score put best-column
  jump dig-failed
 : drop-found
- loop
-  v9 += 1
-  if v9 == HEIGHT then jump drop-land
-  read
-  if v0 == 0 then
- again
+ ground-at
+ v0 := v9 put ground-level
 : drop-land
  v9 += 255
  v0 := ve put dig-offset
@@ -564,6 +571,7 @@
   if v9 == v7 then jump dig-failed
  end
  flip
+ surface-trigger
  v8 := v6 v9 := v7
  flip
 #if xo
@@ -800,6 +808,8 @@
 
 # Exclusive fixed cone; bounded source-cell batches per scheduler iteration.
 : start-collapse
+ v0 := 0 put surface-active
+: start-surface-collapse
 #if mega
  v0 := 0 put debris-live
 #endif
@@ -1106,10 +1116,16 @@
  if v0 != 0 then return
 #endif
 : collapse-next-row
- get row
- if v0 != 0 begin v0 += 255 put row prepare-row return end
+ get row v1 := v0
+ get surface-active
+ if v0 != 0 begin get ground-level end
+ if v1 > v0 begin v0 := v1 v0 += 255 put row prepare-row return end
  get changed
- if v0 == 0 begin put mode return end
+ if v0 == 0 begin
+  v0 := 3 put mode
+  v0 := 0 put surface-probe
+  return
+ end
  v1 := v0 get floor
  if v0 > v1 then v0 := v1
  v0 += 255
@@ -1138,6 +1154,65 @@
  return
 
 #endif
+# Surface height comes from the current logical column, not the initial horizon.
+# HEIGHT means that the entire column is empty; never read past the bottom row.
+: ground-at
+ v9 := 0
+ loop
+  read
+  if v0 != 0 then return
+  v9 += 1
+  if v9 != HEIGHT then
+ again
+ return
+
+# The fixed cone narrows downwards: two rows below the surface are needed
+# to admit a diagonal move. Preserve worker registers v6/v7 and va..ve.
+: surface-trigger
+ v0 := v9 put ground-level
+ v0 := v8 put center
+ v0 := v9 v0 += 2
+ if v0 > HEIGHT then v0 := HEIGHT
+ put floor
+ v0 := 1 put surface-active
+ v0 := 0 put changed
+ jump start-surface-collapse
+
+# Recalculate the focused column after every completed collapse. Surface drops
+# additionally examine its two neighbors. Any unsupported top grain starts a
+# fresh local cone at its actual height, allowing a roll to continue downhill.
+# Local sweeps stop at the triggering surface row rather than scanning sky.
+# One column per scheduler iteration bounds input latency; workers stay frozen.
+: surface-step
+ get center v8 := v0
+ get surface-probe v4 := v0
+ if v0 == 1 then v8 += 255
+ if v0 == 2 then v8 += 1
+ v0 := XM v8 &= v0
+ ground-at
+ if v4 == 0 begin v0 := v9 put ground-level end
+ get surface-active
+ if v0 == 0 begin put mode return end
+ if v9 == HIGHEST then jump surface-stable
+ if v9 == HEIGHT then jump surface-stable
+ v4 := v8 v5 := v9 v9 += 1
+ read
+ if v0 == 0 then jump surface-loose
+ v8 += 1 v0 := XM v8 &= v0
+ read
+ if v0 == 0 then jump surface-loose
+ v8 := v4 v8 += 255 v0 := XM v8 &= v0
+ read
+ if v0 == 0 then jump surface-loose
+: surface-stable
+ get surface-probe v0 += 1 put surface-probe
+ if v0 != 3 then return
+ v0 := 0 put surface-active put mode
+ return
+: surface-loose
+ v8 := v4 v9 := v5
+ jump surface-trigger
+
 # Full-top fallback scans a single column per iteration (bounded HEIGHT reads).
 : sparse-step
  get sparse-column v8 := v0
@@ -1260,32 +1335,14 @@
  return
 # I points at the 2x2 logical cell. The byte offset stays within 64 KiB.
 : mega-frame-address
- v0 := v9 shr v0 shr v0
+ v0 := v9 shr v0 shr v0 shr v0 shr v0
  idx mega-frame
  if v0 == 1 begin idx mega-frame-g1 end
  if v0 == 2 begin idx mega-frame-g2 end
  if v0 == 3 begin idx mega-frame-g3 end
  if v0 == 4 begin idx mega-frame-g4 end
  if v0 == 5 begin idx mega-frame-g5 end
- if v0 == 6 begin idx mega-frame-g6 end
- if v0 == 7 begin idx mega-frame-g7 end
- if v0 == 8 begin idx mega-frame-g8 end
- if v0 == 9 begin idx mega-frame-g9 end
- if v0 == 10 begin idx mega-frame-g10 end
- if v0 == 11 begin idx mega-frame-g11 end
- if v0 == 12 begin idx mega-frame-g12 end
- if v0 == 13 begin idx mega-frame-g13 end
- if v0 == 14 begin idx mega-frame-g14 end
- if v0 == 15 begin idx mega-frame-g15 end
- if v0 == 16 begin idx mega-frame-g16 end
- if v0 == 17 begin idx mega-frame-g17 end
- if v0 == 18 begin idx mega-frame-g18 end
- if v0 == 19 begin idx mega-frame-g19 end
- if v0 == 20 begin idx mega-frame-g20 end
- if v0 == 21 begin idx mega-frame-g21 end
- if v0 == 22 begin idx mega-frame-g22 end
- if v0 == 23 begin idx mega-frame-g23 end
- v0 := v9 v1 := 3 v0 &= v1 v2 := 128
+ v0 := v9 v1 := 15 v0 &= v1 v2 := 128
  loop
   if v0 == 0 then jump mega-frame-column
   i += v2 i += v2 i += v2 i += v2 v0 += 255
@@ -1524,6 +1581,9 @@
 : retired 0
 : restart 0
 : old-record 0 0 0
+: ground-level 0
+: surface-active 0
+: surface-probe 0
 : clear-globals-end
 #if scaled
 : render-registers 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
