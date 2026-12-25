@@ -62,7 +62,7 @@ function machine(target='chip8',seed=731,quirks=false,options={}){
   let i=0;while(e.pc!==0xfffe){step();assert(++i<limit,`timeout in ${name}`);}
   e.pc=pc;assert.deepStrictEqual([...e.r],stack);return i;
  };
- const runTo=(label,limit=target==='megachip'?4000000:500000)=>{let n=0;while(e.pc!==cfg.labels[label]){step();assert(++n<limit,`timeout before ${label} pc=${e.pc.toString(16)}`);}if(label==='iteration')booted=true;return n;};
+ const runTo=(label,limit=target==='megachip'?6000000:500000)=>{let n=0;while(e.pc!==cfg.labels[label]){step();assert(++n<limit,`timeout before ${label} pc=${e.pc.toString(16)}`);}if(label==='iteration')booted=true;return n;};
  const get=name=>e.m[cfg.labels[name]], set=(name,value)=>e.m[cfg.labels[name]]=value;
  const bit=(x,y)=>!!(e.m[cfg.labels.terrain+y*cfg.WIDTH/8+(x>>3)]&(128>>(x&7)));
  const soil=()=>{let n=0;for(let y=0;y<cfg.HEIGHT;++y)for(let x=0;x<cfg.WIDTH;++x)n+=bit(x,y);return n;};

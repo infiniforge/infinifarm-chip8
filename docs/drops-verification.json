@@ -1,0 +1,246 @@
+{
+  "build": 23,
+  "behavior": {
+    "fall": "Complete individual vertical/diagonal fall before collapse decision",
+    "collapseThreshold": "final landing Y <= current ground-level",
+    "ground": "min(previous ground-level, deepest landing in completed collapse)",
+    "noMovement": "leave reference unchanged for ordinary collapse",
+    "antTargetMinimum": "max(0, ground-level - 2)",
+    "megaSkyBoundary": "same shared ground-level; repaint changed row band"
+  },
+  "targets": {
+    "chip8": {
+      "filename": "infinifarm-b23.ch8",
+      "romBytes": 3518,
+      "sha256": "89a83d68551608f07dfe2caa20aa4e77ec47a033e2c9194d824c6c73e7c4c7ce",
+      "codeEnd": 3618,
+      "addressEnd": 4030
+    },
+    "schip": {
+      "filename": "infinifarm-b23.schip.ch8",
+      "romBytes": 3569,
+      "sha256": "0026553e9247c2116e75837123070f3faf5eb6ddb20a50deb5dcef7f2994262e",
+      "codeEnd": 3554,
+      "addressEnd": 4081
+    },
+    "xo": {
+      "filename": "infinifarm-b23.xo.ch8",
+      "romBytes": 4414,
+      "sha256": "d50650b86574902ad0d6e72911b37ab241da960dc4c42504ad97d3478c502161",
+      "codeEnd": 3978,
+      "addressEnd": 4926
+    },
+    "megachip": {
+      "filename": "infinifarm-b23.megachip.ch8",
+      "romBytes": 65024,
+      "sha256": "0f0d1b6345b920a7d5bc2ecf64df5311e976e303e49dd0723a3bc133a3dba2b7",
+      "codeEnd": 4090,
+      "addressEnd": 65536
+    }
+  },
+  "tests": {
+    "targets": [
+      "chip8",
+      "schip",
+      "xo",
+      "megachip"
+    ],
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "diagonalShaftFixturesPerProfile": 12,
+    "shaftChecks": [
+      "bottom landing",
+      "exactly two changed map cells",
+      "soil conserved",
+      "underground collapse inactive",
+      "reference unchanged"
+    ],
+    "groundChecks": [
+      "deepest landing across sweeps",
+      "no downward reference change",
+      "initial deposited grain included",
+      "Mega sky/below-ground pixels",
+      "occupied-drop target recovery"
+    ],
+    "targetCasesPerProfile": 2040,
+    "repeatedSurfaceDepositsPerProfile": 72
+  },
+  "startupMega": [
+    {
+      "ips": 250000,
+      "quirks": false,
+      "preparationSeconds": 12.792256,
+      "firstFarmSeconds": 12.820016,
+      "frames": 2
+    },
+    {
+      "ips": 250000,
+      "quirks": true,
+      "preparationSeconds": 12.792256,
+      "firstFarmSeconds": 12.820016,
+      "frames": 2
+    },
+    {
+      "ips": 500000,
+      "quirks": false,
+      "preparationSeconds": 5.981967999999999,
+      "firstFarmSeconds": 6.020008,
+      "frames": 2
+    },
+    {
+      "ips": 500000,
+      "quirks": true,
+      "preparationSeconds": 5.981967999999999,
+      "firstFarmSeconds": 6.020008,
+      "frames": 2
+    }
+  ],
+  "endurance": [
+    {
+      "target": "chip8",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 55900,
+      "peak": 3,
+      "growth": 16,
+      "decline": 15,
+      "slides": 1371,
+      "soil": 1393,
+      "seconds": 16.184,
+      "maxStagnant": 0,
+      "instructions": 178370796,
+      "maxStack": 6,
+      "reads": 4827973,
+      "writes": 1139240,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 2972.8466,
+      "timerTicks": 178370,
+      "testedBuild": 21,
+      "byteIdenticalToFinalBuild": true
+    },
+    {
+      "target": "schip",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 52251,
+      "peak": 3,
+      "growth": 20,
+      "decline": 20,
+      "slides": 1322,
+      "soil": 1393,
+      "seconds": 26.437,
+      "maxStagnant": 0,
+      "instructions": 167923006,
+      "maxStack": 6,
+      "reads": 6236818,
+      "writes": 2094407,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 2798.7167666666664,
+      "timerTicks": 167923,
+      "testedBuild": 21,
+      "byteIdenticalToFinalBuild": true
+    },
+    {
+      "target": "xo",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 55046,
+      "peak": 4,
+      "growth": 20,
+      "decline": 20,
+      "slides": 1184,
+      "soil": 1393,
+      "seconds": 32.303,
+      "maxStagnant": 0,
+      "instructions": 176034007,
+      "maxStack": 6,
+      "reads": 8254556,
+      "writes": 3085614,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 2933.9001166666667,
+      "timerTicks": 176034,
+      "testedBuild": 21,
+      "byteIdenticalToFinalBuild": true
+    }
+  ],
+  "nativeMega": {
+    "core": "InfiniPlay Cadmium Mega adapter 2 (native arm64-v8a)",
+    "romSha256": "0f0d1b6345b920a7d5bc2ecf64df5311e976e303e49dd0723a3bc133a3dba2b7",
+    "seed": 731,
+    "frames": 45005,
+    "emulatedSeconds": 900.1,
+    "instructionCeiling": 500000,
+    "soil": 8417,
+    "populations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "observedIncreases": 21,
+    "observedDecreases": 19,
+    "midOperationSamples": [
+      {
+        "frame": 12350,
+        "soil": 8418
+      },
+      {
+        "frame": 17650,
+        "soil": 8409
+      },
+      {
+        "frame": 18600,
+        "soil": 8418
+      },
+      {
+        "frame": 25500,
+        "soil": 8409
+      },
+      {
+        "frame": 25600,
+        "soil": 8411
+      }
+    ],
+    "settlingFrames": 5,
+    "colors": 45,
+    "distinctSampledFrames": 899,
+    "nonzeroPcmBatches": 624,
+    "shutdown": false
+  },
+  "simulationSuite": {
+    "targets": [
+      "chip8",
+      "schip",
+      "xo",
+      "megachip"
+    ],
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "collapseFixturesPerProfile": 25,
+    "checks": [
+      "memory and instruction bounds",
+      "terrain addressing",
+      "occupancy",
+      "births and aging",
+      "trapped excavation",
+      "ordinary and cascading collapses",
+      "sparse/full-top fallback"
+    ],
+    "passed": true
+  },
+  "megaRenderingAndCapacity": {
+    "splashAndMinimumTime": true,
+    "rgbTerrainAndPageSeams": true,
+    "spriteBoundaryCases": 64,
+    "pcmPitchesAndRealBirthRetirementCues": true,
+    "muteAndReset": true,
+    "fullWorkerCapacity": 63,
+    "passed": true
+  }
+}

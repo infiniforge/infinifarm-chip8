@@ -37,7 +37,10 @@
 : muted 1
 #endif
 : clear-globals
+#if mega
+#else
 : preparing 0
+#endif
 : dig-offset 0
 : population 0
 : cursor 0
@@ -56,15 +59,28 @@
 : chamber-index 0
 : paused 0
 : latch 0
+#if mega
+#else
 : retired 0
+#endif
 : restart 0
+#if mega
+#else
 : old-record 0 0 0
+#endif
 : mute-latch 0
+#if mega
+: sky-level 0
+#else
 : sound-last 255
+#endif
+#if mega
+#else
 : xo-delta1 0
 : xo-delta2 0
 : xo-draw1 0
 : xo-draw2 0
+#endif
 #if mega
 : debris-x 0
 : debris-y 0
@@ -76,6 +92,7 @@
 : ground-level 0
 : surface-active 0
 : surface-probe 0
+: collapse-bottom 0
 : clear-globals-end
 : collapse-pixels 0
 : collapse-pair 0
@@ -83,7 +100,10 @@
 : collapse-right 0
 #if scaled
 : render-registers 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+#if mega
+#else
 : render-pixels 0 0
+#endif
 #endif
 :org { HERE + ( HERE % 2 ) }
 : xo-state-end
@@ -113,6 +133,9 @@
   if v8 != CLEAR_SIZE then
  again
  v0 := GROUND put ground-level
+#if mega
+ put sky-level
+#endif
  # Fill sixteen packed bytes per instruction. The row cursor stays in RAM
  # while all sixteen V registers hold the same byte pattern.
  v0 := 0 put row
@@ -129,8 +152,10 @@
   get row v0 += INIT_ROWS put row
   if v0 != HEIGHT then
  again
- v0 := 0 put row
+#if mega
+#else
  v0 := 1 put preparing
+#endif
  initial-holes
  vc := 0 vd := 255 ve := 0 pack
  v0 := 4 put population
@@ -147,7 +172,6 @@
  if v0 != 0 then jump startup-ready
 : simulation-start
 #if mega
- v0 := 0 put preparing
  mega-present
 #else
 #if hi
@@ -210,8 +234,11 @@
  unpack
  # Keep the old body on screen while logical terrain changes underneath it.
  # Pixel XORs commute; only the final body difference needs drawing.
+#if mega
+#else
  idx old-record save v2
  v0 := 0 put retired
+#endif
  worker
  pack
  draw-update
@@ -256,7 +283,11 @@
 # Polls never restart the minimum wait after preparation has completed.
 : startup-clock
  get startup
+#if mega
+ if v0 == 0 then jump controls
+#else
  if v0 == 0 then return
+#endif
  jump cold-clock
 
 # Same geometry prepares the map and later carves the already-drawn field.
@@ -380,20 +411,13 @@
  shl v2
 #endif
  v0 += v2
- idx terrain
-#if wide
- v2 := v9
- shr v2 shr v2 shr v2 shr v2
- if v2 == 1 then idx terrain-page1
- if v2 == 2 then idx terrain-page2
- if v2 == 3 then idx terrain-page3
 #if mega
- if v2 == 4 begin idx terrain-page4 end
- if v2 == 5 begin idx terrain-page5 end
-#endif
-#endif
+ jump mega-source-byte
+#else
+ idx terrain
  i += v0
  return
+#endif
 : read
  address
  load v0
@@ -557,9 +581,30 @@
  v0 := 0 put sparse-column put best-score put best-column
  jump dig-failed
 : drop-found
- ground-at
 : drop-land
- v9 += 255
+ v9 := 255
+ # Finish this grain's gravity before deciding whether to collapse other soil.
+ loop
+  if v9 == HIGHEST then jump drop-rest
+  v9 += 1
+  read
+  if v0 != 0 begin
+   v4 := random 2
+   v4 += 255
+   v8 += v4 v0 := XM v8 &= v0
+   read
+   if v0 != 0 begin
+    v8 -= v4 v8 -= v4 v0 := XM v8 &= v0
+    read
+    if v0 != 0 begin
+     v8 += v4 v0 := XM v8 &= v0
+     v9 += 255
+     jump drop-rest
+    end
+   end
+  end
+ again
+: drop-rest
  v0 := ve put dig-offset
  ve := 255
  occupied
@@ -579,6 +624,7 @@
 #endif
  v0 := 1 return
 : dig-failed
+ vd := 255
  v8 := v6 v9 := v7
  v0 := 0 return
 : dig-ready
@@ -601,7 +647,10 @@
     get population v0 += 252 put population
     idx ants i += v0 load v3
     va := v0 vb := v1 vc := v2 vd := v3
+#if mega
+#else
     v0 := 1 put retired
+#endif
 #if mega
     mega-despawn
 #endif
@@ -811,7 +860,7 @@
 
 # Exclusive fixed cone; bounded source-cell batches per scheduler iteration.
 : start-collapse
- v0 := 0 put surface-active
+ v0 := 0 put surface-active put collapse-bottom
 : start-surface-collapse
 #if mega
  v0 := 0 put debris-live
@@ -1121,7 +1170,7 @@
 : collapse-next-row
  get row v1 := v0
  get surface-active
- if v0 != 0 begin get ground-level end
+ if v0 != 0 begin get floor v0 += 254 end
  if v1 > v0 begin v0 := v1 v0 += 255 put row prepare-row return end
  get changed
  if v0 == 0 begin
@@ -1129,7 +1178,8 @@
   v0 := 0 put surface-probe
   return
  end
- v1 := v0 get floor
+ record-bottom
+ get floor
  if v0 > v1 then v0 := v1
  v0 += 255
  if v0 == HIGHEST then v0 += 255
@@ -1157,6 +1207,12 @@
  return
 
 #endif
+: record-bottom
+ v1 := v0 get collapse-bottom
+ if v0 < v1 then v0 := v1
+ put collapse-bottom
+ return
+
 # Surface height comes from the current logical column, not the initial horizon.
 # HEIGHT means that the entire column is empty; never read past the bottom row.
 : ground-at
@@ -1172,7 +1228,7 @@
 # The fixed cone narrows downwards: two rows below the surface are needed
 # to admit a diagonal move. Preserve worker registers v6/v7 and va..ve.
 : surface-trigger
- v0 := v9 put ground-level
+ v0 := v9 v0 += 1 record-bottom
  v0 := v8 put center
  v0 := v9 v0 += 2
  if v0 == { HEIGHT + 1 } then v0 := HEIGHT
@@ -1181,10 +1237,10 @@
  v0 := 0 put changed
  jump start-surface-collapse
 
-# Recalculate the focused column after every completed collapse. Surface drops
+# Probe the surface without overwriting the shared ground reference. Surface drops
 # additionally examine its two neighbors. Any unsupported top grain starts a
 # fresh local cone at its actual height, allowing a roll to continue downhill.
-# Local sweeps stop at the triggering surface row rather than scanning sky.
+# Local sweeps stop two rows above their floor rather than scanning sky.
 # One column per scheduler iteration bounds input latency; workers stay frozen.
 : surface-step
  get center v8 := v0
@@ -1193,9 +1249,8 @@
  if v0 == 2 then v8 += 1
  v0 := XM v8 &= v0
  ground-at
- if v4 == 0 begin v0 := v9 put ground-level end
  get surface-active
- if v0 == 0 begin put mode return end
+ if v0 == 0 then jump finish-collapse
  if v9 == HIGHEST then jump surface-stable
  if v9 == HEIGHT then jump surface-stable
  v4 := v8 v5 := v9 v9 += 1
@@ -1210,8 +1265,16 @@
 : surface-stable
  get surface-probe v0 += 1 put surface-probe
  if v0 != 3 then return
- v0 := 0 put surface-active put mode
+: finish-collapse
+ get collapse-bottom
+ v0 += 255 v1 := v0 get ground-level
+ if v1 < v0 begin v0 := v1 put ground-level end
+ v0 := 0 put surface-active put mode put collapse-bottom
+#if mega
+ jump mega-sky
+#else
  return
+#endif
 : surface-loose
  v8 := v4 v9 := v5
  jump surface-trigger
@@ -1326,16 +1389,23 @@
 
 #if mega
 : mega-prepare
- native 0x700
- v8 := 0 v9 := 0
+ v9 := 0 v5 := HEIGHT
+: mega-rows
+ v8 := 0
  loop
   startup-clock
   mega-cell
   v8 += 1
   if v8 == WIDTH begin v8 := 0 v9 += 1 end
-  if v9 != HEIGHT then
+  if v9 != v5 then
  again
  return
+: mega-sky
+ get sky-level v5 := v0 get ground-level
+ if v0 == v5 then return
+ put sky-level
+ v9 := v0
+ jump mega-rows
 # I points at the 2x2 logical cell. The byte offset stays within 64 KiB.
 : mega-frame-address
  v0 := v9 shr v0 shr v0 shr v0 shr v0
@@ -1345,22 +1415,23 @@
  if v0 == 3 begin idx mega-frame-g3 end
  if v0 == 4 begin idx mega-frame-g4 end
  if v0 == 5 begin idx mega-frame-g5 end
- v0 := v9 v1 := 15 v0 &= v1 v2 := 128
+ v0 := v9 v1 := 15 v0 &= v1 v1 := 2 v2 := 255
  loop
   if v0 == 0 then jump mega-frame-column
-  i += v2 i += v2 i += v2 i += v2 v0 += 255
+  i += v2 i += v2 i += v1 v0 += 255
  again
 : mega-frame-column
  v0 := v8 shl v0 i += v0 return
 : mega-cell
  read
+ v3 := v0 get sky-level
  v6 := 1
- if v9 >= GROUND then v6 := 2
- if v0 != 0 begin
+ if v9 >= v0 then v6 := 2
+ if v3 != 0 begin
   v6 := v9
   if v6 < GROUND then v6 := GROUND
   v6 += { 256 - GROUND } shr v6 shr v6 shr v6 shl v6 shl v6 v6 += 16
-  v3 := v8 shl v3 shl v3 v0 := v8 shr v0 v3 ^= v0 v3 ^= v9 v0 := 3 v3 &= v0 v6 += v3
+  v3 := v8 shr v3 v3 ^= v9 v0 := 3 v3 &= v0 v6 += v3
  end
  mega-frame-address
  v0 := v6 v1 := v6 save v1
@@ -1400,8 +1471,7 @@
  v9 += 255 v8 := v7 return
 : mega-present
  get mega-frames v0 += 1 put mega-frames
- native 0x300 native 0x4c0
- idx mega-frame v0 := 0 v1 := 0 sprite v0 v1 0
+ mega-backdrop
  get mode
  if v0 == 1 begin
   get debris-live
@@ -1417,9 +1487,9 @@
  ve := 0
  loop
   unpack
-  get tick v2 := 1 v0 &= v2 v3 := v0
+  get tick v2 := 1 v0 &= v2
   idx mega-ants
-  if v3 != 0 begin idx mega-ants-frame1 end
+  if v0 != 0 begin idx mega-ants-frame1 end
   v0 := vc v1 := 7 v0 &= v1 v1 := v0 shl v1 shl v1
   shl v0 shl v0 shl v0 shl v0 shl v0 v0 += v1 i += v0
   v8 := va shl v8 v8 += 254
@@ -1433,6 +1503,10 @@
   if ve < v0 then
  again
  clear return
+: mega-backdrop
+ native 0x300 native 0x4c0
+ idx mega-frame v0 := 0 v1 := 0 sprite v0 v1 0
+ return
 : mega-spawn
  v3 := 0
  jump mega-population-sound
@@ -1449,27 +1523,29 @@
 # also stops a voice, since some older cores ignore the one-shot flag.
 : mega-sound-clock
  get paused
- if v0 != 0 begin native 0x700 v0 := 0 put sound-left return end
+ if v0 != 0 then jump mega-stop-sound
  get sound-delay v1 := v0 v0 := delay v2 := v0 put sound-delay
  if v2 > v1 then return
  v1 -= v2 get sound-left
  if v0 == 0 then return
- if v0 <= v1 begin native 0x700 v0 := 0 put sound-left return end
+ if v0 <= v1 then jump mega-stop-sound
  v0 -= v1 put sound-left return
+: mega-stop-sound
+ native 0x700 v0 := 0 put sound-left return
 : mega-source-byte
- v1 := v9
+ v2 := v9
  jump mega-page-byte
 : mega-lower-byte
- v1 := v9 v1 += 1
+ v2 := v9 v2 += 1
 : mega-page-byte
- shr v1 shr v1 shr v1 shr v1
+ shr v2 shr v2 shr v2 shr v2
  idx terrain
- if v1 == 1 begin idx terrain-page1 end
- if v1 == 2 begin idx terrain-page2 end
- if v1 == 3 begin idx terrain-page3 end
- if v1 == 4 begin idx terrain-page4 end
- if v1 == 5 begin idx terrain-page5 end
- i += v0 return
+ if v2 == 1 begin idx terrain-page1 end
+ if v2 == 2 begin idx terrain-page2 end
+ if v2 == 3 begin idx terrain-page3 end
+ if v2 == 4 begin idx terrain-page4 end
+ if v2 == 5 begin idx terrain-page5 end
+ i += v0 v2 := v0 return
 #endif
 
 # Immutable startup routines are never executed after the first launch.
@@ -1486,8 +1562,7 @@
 #if mega
  native 0x011
  idx mega-palette native 0x23f
- native 0x300 native 0x4c0
- idx mega-frame v0 := 0 v1 := 0 sprite v0 v1 0 clear
+ mega-backdrop clear
  v0 := 1 put startup v0 := 252 delay := v0 return
 #else
 #if xo
@@ -1589,6 +1664,7 @@
 : ground-level 0
 : surface-active 0
 : surface-probe 0
+: collapse-bottom 0
 : clear-globals-end
 #if scaled
 : render-registers 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0

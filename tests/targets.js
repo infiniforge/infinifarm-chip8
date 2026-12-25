@@ -21,7 +21,7 @@ for(const quirks of [false,true]){
  }
  // An actual collapse completion must feed the next target calculation.
  const raised=cfg.GROUND-3;
- m.terrain((x,y)=>y>=raised);m.set('center',7);m.set('floor',raised+2);m.set('changed',0);m.call('start-collapse');
+ m.terrain((x,y)=>y>=raised);m.set('ground-level',cfg.GROUND);if(target==='megachip')m.set('sky-level',cfg.GROUND);e.v[8]=7;e.v[9]=raised;m.call('surface-trigger');
  e.pc=cfg.labels.iteration;let steps=0;
  while(m.get('mode')){m.step();m.runTo('iteration');assert(++steps<100000);}
  assert.equal(m.get('ground-level'),raised);

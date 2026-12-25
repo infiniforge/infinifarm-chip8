@@ -99,11 +99,11 @@ field appears in one native blit, rather than crawling down the display.
 | Allocation | Bytes |
 | --- | ---: |
 | ROM loaded at `$0200`–`$ffff` | 65,024 |
-| Low scalar state and rendering/collapse scratch | 60 |
+| Low scalar state and rendering/collapse scratch | 52 |
 | 63 ant records | 252 |
 | Logical terrain | 1,536 |
 | Persistent indexed image, reused from splash storage | 49,152 |
-| Total mutable program state | 51,000 |
+| Total mutable program state | 50,992 |
 | Two read-only PCM payloads | 9,504 + two 6-byte headers |
 
 Program code remains below 4 KiB for standard call/jump reach. Palette, PCM,
@@ -184,7 +184,8 @@ These are native-core results, not Android Activity screenshots or speaker tests
 ## Build 17 surface update
 
 [Local surface settling](surface.md) uses the same compact terrain map. Executable
-code ends at `$0ffc` (four bytes below the call/jump boundary). To fit the shared
+code ended at `$0ffc` in build 17; the current build ends at `$0ffa` (six bytes
+below the call/jump boundary). To fit the shared
 physics, framebuffer addressing now selects one of six 16-logical-row groups
 and adds the remaining row/column offset; framebuffer and asset locations are
 unchanged. Rendering checks cover the 15/16 and 79/80 row boundaries.
@@ -197,3 +198,29 @@ suppresses a new local-collapse trigger for deposits below the current ground
 reference. Spawn/despawn PCM now share initialization code to keep the executable
 below `$1000`; samples, pitches, timing and mute behavior are unchanged. The
 build 17 verification report remains historical; see [build 19 results](targets-verification.json).
+
+
+Build 20 completes [single-grain falls](surface.md) before testing the collapse
+threshold. Ordinary terrain access and collapse now share the same page selector
+to fit this behavior within 12-bit code reach. Map, assets and framebuffer
+locations remain unchanged; the selector preserves the terrain mask and restores
+the requested byte offset for cached-byte writes. See [build 20 verification](drops-verification.json).
+
+
+
+## Current surface and sky behavior — build 23
+
+See [the complete ground/deposition rules](surface.md). The deepest landing of a
+completed collapse can raise the shared ground reference; it never lowers it.
+Worker targets begin two cells above that reference. A grain finishes its own
+vertical/diagonal fall before testing whether a local collapse is needed.
+Below-ground final landings skip that trigger. Mega's blue/black empty-space
+boundary follows the same reference, refreshing only the intervening row band.
+
+Unused monochrome overlay and XO scratch fields are omitted on Mega. The low
+state is 52 bytes; executable code ends at `$0ffa`, with six bytes of headroom.
+Framebuffer addressing retains six 16-logical-row groups, adding `255 + 255 + 2`
+per row within the group. Reduced texture arithmetic preserves the same low two
+color bits. Current preparation/first-farm timing is 5.98/6.02 simulated seconds
+at 500,000 instructions/second. Earlier timings above describe older builds.
+[Final verification](drops-verification.json) records the current ROM hashes.

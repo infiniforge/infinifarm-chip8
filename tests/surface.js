@@ -9,11 +9,15 @@ function place(m,x,j=0){
  assert(m.bit(sx,sy),'excavation source must exist');
  [sx,sy,0,255].forEach((v,k)=>e.m[cfg.labels.ants+k]=v);m.set('population',4);
  e.v[6]=sx;e.v[7]=sy;e.v[8]=x;e.v[14]=0;
- const before=m.soil(),old=heights(m)[x];m.call('drop-found');
- assert.equal(e.v[0],1);assert.equal(m.get('mode'),1);assert.equal(m.get('surface-active'),1);
- assert.equal(m.get('center'),x);assert.equal(m.get('floor'),Math.min(cfg.HEIGHT,old+1));
- assert.equal(m.soil(),before);const iterations=settle(m);
- assert.equal(m.get('ground-level'),heights(m)[m.get('center')],'cached focused ground is stale');
+ const before=m.soil(),ground=m.get('ground-level'),map=Buffer.from(e.m.slice(cfg.labels.terrain,cfg.labels['terrain-end']));m.call('drop-found');
+ assert.equal(e.v[0],1);assert.equal(m.soil(),before);
+ const added=[];for(let y=0;y<cfg.HEIGHT;y++)for(let xx=0;xx<cfg.WIDTH;xx++)if(m.bit(xx,y)&&!(map[y*cfg.ROW_BYTES+(xx>>3)]&(128>>(xx&7))))added.push([xx,y]);
+ assert.equal(added.length,1);const [lx,ly]=added[0],trigger=ly<=ground;
+ assert.equal(m.get('mode'),trigger?1:0);assert.equal(m.get('surface-active'),trigger?1:0);
+ if(trigger){assert.equal(m.get('center'),lx);assert.equal(m.get('floor'),Math.min(cfg.HEIGHT,ly+2));}
+ const iterations=settle(m);
+ if(trigger)assert(m.get('ground-level')<=ground,'ground moved downward');
+ else assert.equal(m.get('ground-level'),ground,'below-ground landing changed reference');
  return iterations;
 }
 for(const quirks of [false,true]){
@@ -22,15 +26,15 @@ for(const quirks of [false,true]){
  const profile=Array.from({length:cfg.WIDTH},(_,x)=>x===0?cfg.HEIGHT:x===cfg.WIDTH-1?cfg.HEIGHT-1:(x%Math.min(20,cfg.HEIGHT)));
  m.terrain((x,y)=>y>=profile[x]);
  for(let x=0;x<cfg.WIDTH;x++){e.v[8]=x;m.call('ground-at');assert.equal(e.v[9],profile[x]);}
- // Every ordinary collapse refreshes height after settling; no original-GROUND assumption.
+ // An ordinary collapse without movement leaves the shared reference unchanged.
  for(const ground of [2,cfg.GROUND+3,cfg.HEIGHT-1,cfg.HEIGHT]){
-  m.terrain((x,y)=>y>=ground);m.set('center',7);m.set('floor',Math.min(cfg.HEIGHT,ground+2));m.set('changed',0);m.call('start-collapse');settle(m);
-  assert.equal(m.get('ground-level'),ground);assert.equal(m.get('surface-active'),0);
+  m.terrain((x,y)=>y>=ground);m.set('ground-level',cfg.GROUND);if(target==='megachip')m.set('sky-level',cfg.GROUND);m.set('center',7);m.set('floor',Math.min(cfg.HEIGHT,ground+2));m.set('changed',0);m.call('start-collapse');settle(m);
+  assert.equal(m.get('ground-level'),cfg.GROUND);assert.equal(m.get('surface-active'),0);
  }
  // Consecutive grains in one column form supported slopes, not vertical spires.
  let total=0;
  for(const x of [0,7,cfg.WIDTH-1]){
-  m.terrain((x,y)=>y>=cfg.GROUND);m.set('mode',0);m.set('ground-level',cfg.GROUND);
+  m.terrain((x,y)=>y>=cfg.GROUND);m.set('mode',0);m.set('ground-level',cfg.GROUND);if(target==='megachip')m.set('sky-level',cfg.GROUND);
   for(let j=0;j<24;j++){
    total+=place(m,x,j);
    const h=heights(m);
@@ -41,14 +45,14 @@ for(const quirks of [false,true]){
   }
  }
  // Empty and bottom-only columns use an exclusive floor of HEIGHT safely.
- m.terrain((x,y)=>x===cfg.WIDTH/2&&y===cfg.HEIGHT-1);m.set('mode',0);m.set('ground-level',cfg.HEIGHT);total+=place(m,0);
+ m.terrain((x,y)=>x===cfg.WIDTH/2&&y===cfg.HEIGHT-1);m.set('mode',0);m.set('ground-level',cfg.HEIGHT);if(target==='megachip')m.set('sky-level',cfg.HEIGHT);total+=place(m,0);
  assert(m.bit(0,cfg.HEIGHT-1));assert.equal(m.soil(),1);
- m.terrain((x,y)=>y===cfg.HEIGHT-1);m.set('mode',0);m.set('ground-level',cfg.HEIGHT-1);total+=place(m,0);
+ m.terrain((x,y)=>y===cfg.HEIGHT-1);m.set('mode',0);m.set('ground-level',cfg.HEIGHT-1);if(target==='megachip')m.set('sky-level',cfg.HEIGHT-1);total+=place(m,0);
  // A landing below the settled reference transfers soil without queuing gravity.
  // Equal-height and higher landings still trigger it (strictly greater Y skips).
  for(const landing of [cfg.GROUND-1,cfg.GROUND,cfg.GROUND+1,cfg.HEIGHT-1]){
   m.terrain((x,y)=>y>=landing+1||(x===cfg.WIDTH/2&&y===cfg.HEIGHT-1));
-  m.set('ground-level',cfg.GROUND);m.set('mode',0);m.set('surface-active',0);
+  m.set('ground-level',cfg.GROUND);if(target==='megachip')m.set('sky-level',cfg.GROUND);m.set('mode',0);m.set('surface-active',0);
   const sx=cfg.WIDTH/2,sy=cfg.HEIGHT-1;
   [sx,sy,0,255].forEach((v,k)=>e.m[cfg.labels.ants+k]=v);m.set('population',4);
   e.v[6]=sx;e.v[7]=sy;e.v[8]=0;e.v[14]=0;
@@ -60,7 +64,7 @@ for(const quirks of [false,true]){
  }
  // A grain can continue into a lower valley rather than stopping at the first cone floor.
  const valley=x=>{const d=Math.min(x,cfg.WIDTH-x);return Math.min(cfg.HEIGHT-3,cfg.GROUND+Math.min(d,6));};
- m.terrain((x,y)=>y>=valley(x));m.set('mode',0);m.set('ground-level',cfg.GROUND);total+=place(m,0);
+ m.terrain((x,y)=>y>=valley(x));m.set('mode',0);m.set('ground-level',cfg.GROUND);if(target==='megachip')m.set('sky-level',cfg.GROUND);total+=place(m,0);
  const h=heights(m);for(let col=0;col<cfg.WIDTH;col++)assert(Math.abs(h[col]-h[(col+1)%cfg.WIDTH])<=1);
- console.log(target,'quirks',quirks,'terrain-derived ground, ordinary-collapse refresh, 72 deposits/seams and downhill continuation passed', {settlementIterations:total,...m.stats()});
+ console.log(target,'quirks',quirks,'column probes, no-movement ground preservation, 72 deposits/seams and downhill continuation passed', {settlementIterations:total,...m.stats()});
 }

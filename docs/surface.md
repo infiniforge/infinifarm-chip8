@@ -1,82 +1,91 @@
-# Surface settling — build 17
+# Ground, deposited soil and settling — build 23
 
-Excavation still transfers exactly one soil cell from the worker's source to an
-unoccupied surface landing. The landing column is scanned from row zero to its
-first solid cell; an empty column returns HEIGHT and accepts a bottom-row grain.
-The original GROUND constant remains the initial fill/rendering horizon.
-`ground-level` is the current focused column's terrain height, not a global mean.
+`ground-level` starts at the initial GROUND constant. After a complete collapse,
+use its deepest landed grain only if that grain has a smaller Y than the current
+reference. The reference can rise, but never fall. A collapse with no movement
+leaves it unchanged; a new deposited grain counts as a landing even if already
+supported. This supersedes build 17's focused-column height refresh.
 
-From build 19, only a deposited pixel at or above the current ground-level
-reference triggers this pass. A pixel strictly below it (larger Y) is deposited
-normally without changing that reference or starting collapse. This guard applies
-to a new deposition; an active surface collapse can still continue downhill.
+## Individual grain motion
 
-For a qualifying deposition, workers pause and the existing cached-byte collapse kernel
-runs locally at that x-coordinate. Its exclusive floor is two rows below the new
-grain, clipped at HEIGHT. This is necessary because the fixed cone narrows
-downward: a one-row depth would exclude diagonal destinations. Local sweeps stop
-at the triggering surface rather than revisiting all the empty sky above it.
+An excavation selects an open top column. The grain moves through empty space
+below, preferring straight down, then trying both downward diagonals in random
+order. It can enter another column or an underground shaft. Each move advances
+one row, horizontal coordinates wrap, and the bottom bounds the work. The grain
+does not pass through solid terrain. Its whole fall finishes before the terrain
+collapse decision is made.
 
-After settling, the focused height is recomputed. A surface-triggered pass also
-checks its left/right neighbors, one column per scheduler iteration. If a top
-grain can move down or diagonally down, another local cone starts there. This
-allows a grain to continue into a lower valley across multiple cones. Horizontal
-neighbors wrap; bottom-row grains never read below the map. Each move lowers a
-grain, and normal cave-in triggers retain their original wider scan. A newly
-queued surface collapse cannot be overwritten by the same tick's habitat check.
+Only a final landing at or above the shared reference (`landing Y <= ground`)
+queues local settling. A below-ground landing transfers the soil normally,
+changes only source and destination cells, and leaves the reference and collapse
+mode alone. Rejected source/occupied landings preserve the map and invalidate
+the worker's target, allowing another route instead of repeating a blocked funnel.
 
-This is terrain physics, independent of rendering. It does not change textures,
-collision sizes, room sizes, population caps or architecture instruction sets.
-The three scalar bytes are cleared with other simulation state on reset.
+## Local and ordinary collapse
+
+The existing cached-byte gravity kernel remains shared by all targets. The
+local fixed cone extends two rows below a qualifying grain so diagonal moves
+fit its narrowing shape. Local scans stop two rows above the cone floor;
+ordinary cave-ins retain their wider scan. Workers pause during settling, and
+input is polled between bounded source chunks. Surface continuation probes the
+center and its two wrapped neighbors, starting another local cone for unsupported
+surface soil. Column probes guide this continuation without replacing ground.
+
+`collapse-bottom` accumulates the maximum destination Y plus one across every
+sweep and continuation cone; zero means no landing. Ground is committed only
+when the whole operation finishes, so an early shallow move cannot hide a later
+deeper landing. Soil is conserved throughout completed excavation operations
+and between settling iterations. Logical terrain is independent of drawing.
+
+## Ant targets and the sky boundary
+
+Tunnel/room targets begin at `max(0, ground-level - 2)`. The packed depth nibble
+keeps two-cell spacing on the 32-row targets and six-cell spacing on Mega, with
+a bottom-row clamp. Existing targets are decoded on every worker update and
+therefore follow the same reference. Room dimensions are unchanged.
+
+Mega uses this reference for blue empty sky above it and black empty underground
+space at/below it. When the reference rises, only the intervening row band is
+repainted; controls are polled during the pass. Terrain bits, soil texture and
+collision do not change. Soil can physically extend above the reference.
+The renderer caches its last painted boundary separately from simulation state.
 
 ## Verification
 
-Run `node tests/surface.js TARGET` and `node tests/phase1.js TARGET` for chip8,
-schip, xo and megachip. The focused tests use real ROM instructions with both
-shift/load-store quirk profiles: terrain-derived height, refresh after ordinary
-collapse, 72 repeated deposits, supported one-cell slopes, wraparound edges,
-empty/bottom columns, downhill continuation, termination and soil conservation.
-The fixtures bypass only random landing-column selection to target each case.
+Run these for chip8, schip, xo and megachip:
 
-Build 17 ROM sizes are 3,415 / 3,466 / 4,414 / 65,024 bytes respectively. Both
-monochrome targets remain within the original 4 KiB address space; all executable
-code remains below the 12-bit jump/call boundary. Mega now uses six 16-row
-framebuffer base groups to recover instruction space without moving assets.
+    node tests/drops.js TARGET
+    node tests/ground.js TARGET
+    node tests/surface.js TARGET
+    node tests/targets.js TARGET
+    node tests/phase1.js TARGET
 
-The first three targets also pass 100,000 scheduler iterations each, with births,
-aging, conserved soil, no stagnant samples and exact display checks. Mega passes
-RGB/page-seam, sprite-boundary, PCM/mute/reset and 63-worker capacity checks.
+The drop fixtures check both diagonal directions, byte/page boundaries, wrapping,
+shaft-bottom landings, exactly two map changes, soil conservation and no
+underground collapse. Ground fixtures check deepest landings across sweeps,
+no downward updates, occupied-drop target recovery and Mega framebuffer pixels
+on both sides of the sky boundary. The target suite covers 2,040 cases per
+quirk profile. Repeated surface deposits, sparse/full-top fallback, ordinary and
+cascading collapses, trapped excavation, birth/aging, memory bounds and both
+shift/load-store quirk profiles are covered by the combined suites.
 
-The native InfiniPlay Mega run covers 45,004 frames (900.08 simulated seconds) at
-a 500,000-instruction ceiling and 50 Hz. Seed 731 reaches 1–7 workers with 22
-increases and 21 decreases, conserved 8,417 soil cells at completed operation
-boundaries, 45 colors and nonzero PCM. Sampling can interrupt a grain transfer;
-the harness allows it to finish before asserting conservation. No core shutdown
-occurred. These are actual native-core checks, not confirmation of Android UI
-rendering or speaker quality. [Machine-readable evidence](surface-verification.json)
-records the tested ROM hashes.
+Final ROM sizes are 3,518 / 3,569 / 4,414 / 65,024 bytes. Monochrome ROMs remain
+within the original 4 KiB address space, and all code remains within 12-bit
+call/jump reach. Mega omits unused monochrome/XO scratch and shares its terrain
+page selector; its six 16-row framebuffer groups keep addressing fast.
+At 500,000 instructions/second, Mega preparation takes about 5.98 simulated
+seconds and the first farm appears at 6.02 seconds. The existing splash remains
+visible throughout, with the five-second minimum preserved.
 
-
-## Dynamic worker targets — build 19
-
-The shallowest tunnel/room target is now `max(0, ground-level - 2)`. The packed
-record's depth nibble retains its two-cell spacing on the 32-row targets and
-six-cell spacing on Mega; targets are clamped to the last logical row. Targets
-are decoded on each update, so existing workers follow the refreshed reference.
-Room dimensions and movement rules are unchanged. This uses the shared focused
-column reference, not a separate height measurement at each target X coordinate.
-
-`node tests/targets.js TARGET` checks all 255 valid packed target values at eight
-ground heights for each quirk profile (2,040 cases per profile), horizontal
-wrapping, register preservation and target refresh after an actual collapse.
-The surface suite checks landings above, exactly at and below ground level,
-including the bottom row, preserving soil and the reference when gravity skips.
-Build 19 verification is recorded separately in [targets-verification.json](targets-verification.json);
-the build 17 report above remains historical.
+[Build 23 evidence](drops-verification.json) records hashes, current tests,
+endurance and native-core results. [Build 17](surface-verification.json) and
+[build 19](targets-verification.json) reports remain historical. Native checks
+and an `xdg-open` dispatch do not establish Android viewing or speaker quality.
 
 
-Build 19 native Mega validation completed 45,000 frames (15 simulated minutes)
-with 8,417 soil cells conserved, 25 population increases and 25 decreases,
-1–7 workers, 45 colors, nonzero PCM and no core shutdown. CHIP-8, SUPER-CHIP
-and XO each pass 100,000-iteration endurance runs and both quirk profiles of
-the 25-collapse simulation suite. These checks do not replace device viewing.
+The final native Mega run completed 45,005 frames (900.1 simulated seconds),
+with conserved 8,417 soil cells at completed operation boundaries, 21 population
+increases and 19 decreases, 1–6 workers, 45 colors, PCM output and no shutdown.
+The first three ROMs pass 100,000-iteration endurance checks with no stagnant
+samples. Their tested build-21 bytes are identical to the final numbered files;
+subsequent edits only compacted/optimized Mega state and addressing.

@@ -105,13 +105,13 @@ volume on a device have not been verified.
 | Allocation | Bytes |
 | --- | ---: |
 | ROM loaded at `$0200` through `$133d` | 4,414 |
-| Low scalar state, rendering/collapse scratch and alignment | 54 |
+| Low scalar state, rendering/collapse scratch and alignment | 58 |
 | 48 ant records | 192 |
 | Logical terrain | 256 |
 | Logical ant mask | 256 |
-| Total mutable program state | 758 |
+| Total mutable program state | 762 |
 
-Build 19 executable code ends at `$0f30`; calls and jumps remain within 12-bit reach.
+Build 23 executable code ends at `$0f8a`; calls and jumps remain within 12-bit reach.
 The build checks map and ant allocations, executable reach and the 64 KiB limit.
 Tests guard writes, reads, instruction compatibility and stack depth. The mutable
 state total excludes emulator-owned display, interpreter, font and stack storage.

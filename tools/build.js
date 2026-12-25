@@ -23,7 +23,7 @@ function preprocess(text,target) {
 function build(target){
  const cfg=configs[target];if(!cfg)throw Error('Unknown target '+target);
  cfg.TARGET_ID={chip8:0,schip:1,xo:2,megachip:3}[target];
- cfg.CLEAR_SIZE=target==='megachip'?39:target==='xo'?33:28;
+ cfg.CLEAR_SIZE=target==='megachip'?31:target==='xo'?34:29;
  cfg.ROW_BYTES=cfg.WIDTH/8;cfg.LAST_BYTE_X=cfg.WIDTH-8;
  cfg.ANTMASK=2**Math.ceil(Math.log2(cfg.MAXANTS*4))-1;
  cfg.INIT_ROWS=16/cfg.ROW_BYTES;cfg.CHAMBER_CELLS=target==='megachip'?15:6;

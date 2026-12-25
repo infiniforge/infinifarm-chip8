@@ -20,7 +20,9 @@ the same collapse kernel. After any collapse, the focused column's actual ground
 height is recomputed from terrain. Build 19 moves ant tunnel/room targets to
 that height minus two (clamped to zero) and skips the deposition-triggered
 collapse for pixels landing below that reference. These are intentional user-requested changes
-to the VMU rules above; they do not alter the VMU repository. See
+to the VMU rules above; they do not alter the VMU repository. Build 20 resolves
+each deposited grain's vertical/diagonal fall before applying that threshold,
+so it can reach an underground shaft bottom without collapsing other terrain. See
 [surface settling](surface.md).
 
 ## Platform adaptations
@@ -61,3 +63,10 @@ Native RGB sprites and a palette provide the color output; visual variation
 never feeds terrain decisions. Its PCM cues adapt the VMU's existing birth/death
 Timer 1 reload sequences. Spawn/despawn are the only Mega sound events. See
 [the Mega implementation and independent native checks](megachip.md).
+
+
+Build 23 supersedes the focused-column ground update: use the deepest landing
+across the completed collapse only if it has a smaller Y than the current ground
+reference. Mega's empty-sky/underground boundary and worker target depths follow
+this shared value. Source terrain, worker records and physics remain separate
+from the renderer's cached sky boundary. The original VMU checkout is unchanged.

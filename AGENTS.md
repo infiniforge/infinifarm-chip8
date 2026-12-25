@@ -334,3 +334,41 @@ that reference. Equal-height or higher landings still trigger local settling.
 Keep downhill continuation of an already active surface collapse intact.
 Verify both boundaries with `tests/surface.js` and dynamic targets with
 `tests/targets.js` on all four architectures.
+
+
+### Complete each grain's fall before collapse decisions (build 23)
+
+Device testing found that deposits appeared to stop at ground level. The old
+single-grain path stopped at the first vertical support, leaving diagonal
+movement to the terrain-collapse pass. Resolve the grain's own gravity first:
+prefer empty space below, then try both downward diagonals in random order,
+wrap horizontal edges, and stop at support or the bottom. Only then compare its
+final Y with ground-level to decide whether to queue a local collapse. An
+underground landing must change only the source and final destination cells,
+conserve soil and preserve the ground reference. Run `tests/drops.js` on all
+four targets; retain the surface/target and simulation suites. Mega shares its
+page-address helper between ordinary map access and collapse, preserving V1
+and returning the byte offset in V2; verify every terrain page and both I quirks.
+
+
+### Ground reference and blue-sky boundary (build 23)
+
+The user clarified that ground level is updated from the **lowest landing point
+of the completed collapse only if its Y is less than the current ground level**.
+This overrides the earlier focused-column height rule. Accumulate the maximum
+landing Y across all sweeps and continuation cones, include the deposited grain,
+and commit `min(old ground, deepest landing)` only when the operation completes.
+An ordinary collapse with no moved grain leaves the reference unchanged. Keep
+that reference separate from per-column surface probes and the local scan bound.
+Ant targets still start at ground minus two; below-ground final deposits still
+skip the collapse trigger. Mega's blue/black empty-space boundary uses this same
+reference. Repaint only rows between the previous and new boundary, polling
+controls during repaint; do not change logical terrain. `tests/ground.js` covers
+multi-sweep depth, monotonic reference, pixels on both sides of the shared sky
+boundary and target recovery when an occupied deposit rejects excavation.
+
+
+Mega now omits unused monochrome overlay state and XO color scratch, allowing
+six 16-row framebuffer groups to remain in the final build. Keep controls polled
+during the sky row-band refresh. The low Mega state is 52 bytes; code ends at
+`$0ffa`. Do not reintroduce unused fields without checking 12-bit code reach.
