@@ -59,10 +59,13 @@ select timing independently of the filename.
 The app-owned InfiniPlay source change recognizes that marker only for its JAXE
 profiles and supplies the existing `jaxe_cpu_requency=50000` option, preserving
 other games' default timing and quirks. The native core's option spelling is
-intentional. Its Java policy tests pass. An APK rebuild is currently blocked by
-the existing `libraries/libinfinifx` checkout/lock mismatch; that dependency work
-was not overwritten. Until a rebuilt APK is installed, existing InfiniPlay
-installations continue to use their current clock.
+intentional. The local InfiniPlay debug APK was rebuilt with the matching
+graphics-library revision while retaining its additional local fixes. Java policy
+tests and an Android runtime probe of the packaged APK verify that these ROM
+headers select 50,000 instructions/second and ordinary programs retain their
+defaults. Install the rebuilt APK to apply this frontend policy; ROM files do not
+change an existing frontend's clock themselves. These checks do not establish
+Activity-level performance or confirm that the APK has been installed.
 
 ## Verification
 
