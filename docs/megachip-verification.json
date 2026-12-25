@@ -1,0 +1,170 @@
+{
+  "target": "megachip",
+  "buildNumber": 16,
+  "romBytes": 65024,
+  "romSha256": "f084849eff2b4050d8f3a7720de98929c9c0b05767907555d276cd8260bcb24e",
+  "logical": [
+    128,
+    96
+  ],
+  "display": [
+    256,
+    192
+  ],
+  "maxWorkers": 63,
+  "mutableProgramBytes": 51000,
+  "codeEnd": 3990,
+  "assetEnd": 16322,
+  "frameAddress": 16384,
+  "frameBytes": 49152,
+  "selectedScaler": "pixel",
+  "paletteSource": "ROM native ARGB palette",
+  "audio": {
+    "events": [
+      "spawn",
+      "despawn"
+    ],
+    "sampleRate": 16000,
+    "samplesPerCue": 4752,
+    "secondsPerCue": 0.297,
+    "defaultMuted": false,
+    "reference": "VMU Timer 1 reload sequences and VeMUlator nominal 146539.3 Hz source",
+    "spawnReloads": [
+      192,
+      200,
+      208
+    ],
+    "despawnReloads": [
+      216,
+      208,
+      200
+    ],
+    "explicitLegacyStop": true
+  },
+  "startup": [
+    {
+      "ips": 250000,
+      "quirks": false,
+      "preparationSeconds": 11.329124,
+      "firstFarmSeconds": 11.360016,
+      "frames": 2
+    },
+    {
+      "ips": 250000,
+      "quirks": true,
+      "preparationSeconds": 11.329124,
+      "firstFarmSeconds": 11.360016,
+      "frames": 2
+    },
+    {
+      "ips": 500000,
+      "quirks": false,
+      "preparationSeconds": 5.6963859999999995,
+      "firstFarmSeconds": 5.720008,
+      "frames": 2
+    },
+    {
+      "ips": 500000,
+      "quirks": true,
+      "preparationSeconds": 5.6963859999999995,
+      "firstFarmSeconds": 5.720008,
+      "frames": 2
+    }
+  ],
+  "endurance": {
+    "target": "megachip",
+    "seed": 731,
+    "iterations": 100000,
+    "colonyCycles": 11108,
+    "peak": 7,
+    "growth": 29,
+    "decline": 23,
+    "slides": 8,
+    "soil": 8417,
+    "seconds": 45.532,
+    "maxStagnant": 0,
+    "instructions": 158016578,
+    "maxStack": 8,
+    "reads": 734544287,
+    "writes": 4051923,
+    "fastForwardedTicks": 22204,
+    "emulatedSeconds": 963.781186,
+    "timerTicks": 48189
+  },
+  "performance": {
+    "target": "megachip",
+    "rom": 65024,
+    "logical": [
+      128,
+      96
+    ],
+    "display": [
+      256,
+      192
+    ],
+    "ips": 500000,
+    "timerHz": 50,
+    "idleTimerPollsSkipped": true,
+    "results": [
+      {
+        "name": "4096 logical terrain reads",
+        "instructions": 159744
+      },
+      {
+        "name": "1024 paired terrain flips with dirty color writes",
+        "instructions": 396126
+      },
+      {
+        "name": "10000 scheduler iterations",
+        "instructions": 12100360
+      }
+    ],
+    "instructions": 15504527,
+    "maxStack": 8,
+    "reads": 246732100,
+    "writes": 332642,
+    "fastForwardedTicks": 9974,
+    "emulatedSeconds": 306.064698,
+    "timerTicks": 15303
+  },
+  "nativeCadmium": {
+    "commit": "77fe529471d704bda7f9947b7619aba44719ff02",
+    "core": "Unmodified RS-M8001 interpreter, VIP mode off",
+    "results": [
+      {
+        "instructions": 12233714,
+        "frames": 302,
+        "iterations": 300,
+        "soil": 8417,
+        "pcmEvents": 2,
+        "stopEvents": 4,
+        "pixelErrors": 0,
+        "pcmMuteChecks": true,
+        "vipMode": 0
+      }
+    ]
+  },
+  "checks": {
+    "originalThreeRomBytesUnchanged": true,
+    "normalQuirkProfiles": [
+      false,
+      true
+    ],
+    "collapseFixturesPerProfile": 25,
+    "fullCapacityIterations": 10000,
+    "all63RecordsScheduled": true,
+    "targetDepthsCoverBottomRow": true,
+    "spriteBoundaryCases": 64,
+    "colorsAndTerrainChecked": true,
+    "realSpawnRetirementCallsChecked": true,
+    "muteResetPauseChecked": true,
+    "preview": "Actual ROM execution and canvas RGB/PCM wiring in DOM harness"
+  },
+  "limitations": [
+    "InfiniPlay JAXE does not support Mega-Chip. Use Cadmium or the supplied preview.",
+    "Device browser presentation, speaker volume and physical VMU sound fidelity remain user-verifiable.",
+    "CPU smoothing is not implemented; pixel scaling follows the measured fallback.",
+    "Current assembler layout uses the first 64 KiB, despite native 24-bit I opcodes.",
+    "Long simulation reports skip only intentional idle timer polling; active work and graphics execute."
+  ]
+}

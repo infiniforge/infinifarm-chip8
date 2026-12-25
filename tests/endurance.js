@@ -2,10 +2,11 @@
 const fs=require('fs'),assert=require('assert'),{machine}=require('./runner');
 const reportDir=process.env.FARM_REPORT_DIR||'build';fs.mkdirSync(reportDir,{recursive:true});
 const target=process.argv[2]||'chip8',limit=+(process.argv[3]||100000),seed=+(process.argv[4]||731);
-const m=machine(target,seed),{e,cfg}=m;m.runTo('iteration');
+const m=machine(target,seed,false,{fastTimers:target==='megachip'}),{e,cfg}=m;m.runTo('iteration');
 const soil=m.soil(),start=Date.now();let peak=1,growth=0,decline=0,slides=0,previous=1,oldMode=0,ticks=0,lastTick=0,stagnant=0,lastSignature='',maxStagnant=0;
 const dx=[1,1,0,-1,-1,-1,0,1],dy=[0,1,1,1,0,-1,-1,-1];
 function checkDisplay(){
+ if(target==='megachip')return require('./mega-display').checkTerrain(m);
  if(target==='xo'||cfg.DISPLAY_WIDTH>cfg.WIDTH)return require('./scaled-display').checkDisplay(m);
  const expected=[];
  for(let y=0;y<cfg.HEIGHT;y++)for(let x=0;x<cfg.WIDTH;x++)expected[y*cfg.WIDTH+x]=+m.bit(x,y);
@@ -38,5 +39,5 @@ for(let i=0;i<limit;i++){
 }
 const result={target,seed,iterations:limit,colonyCycles:ticks,peak,growth,decline,slides,soil,seconds:(Date.now()-start)/1000,maxStagnant,...m.stats()};
 fs.writeFileSync(`${reportDir}/${target}-endurance-${seed}.json`,JSON.stringify(result,null,2));
-fs.writeFileSync(`${reportDir}/${target}-screen.json`,JSON.stringify({width:cfg.WIDTH,height:cfg.HEIGHT,planes:e.p}));
+fs.writeFileSync(`${reportDir}/${target}-screen.json`,JSON.stringify(target==='megachip'?{width:cfg.DISPLAY_WIDTH,height:cfg.DISPLAY_HEIGHT,indices:[...e.mega.front],palette:[...e.mega.palette]}:{width:cfg.DISPLAY_WIDTH||cfg.WIDTH,height:cfg.DISPLAY_HEIGHT||cfg.HEIGHT,planes:e.p}));
 console.log(result);

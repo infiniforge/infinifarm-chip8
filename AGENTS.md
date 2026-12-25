@@ -210,7 +210,8 @@ Update the repository documentation and AGENTS.md. Commit and push the completed
 All completed ROM targets must show the existing InfiniFarm splash image first.
 Prepare terrain and other required state while the splash remains visible.
 Begin the simulation as soon as preparation is complete and the splash has been
-visible for at least five seconds, using the 60 Hz timer; do not add a fresh
+visible for at least five seconds, using the architecture timer (60 Hz for the
+first three targets, 50 Hz for Mega); do not add a fresh
 five-second wait after preparation. Batch the initial field drawing so it does
 not visibly crawl row by row. Keep emulator speeds within ranges supported by
 established CHIP-8 emulators, and test the slow default rate as well as the
@@ -220,11 +221,11 @@ extension to improve speed.
 
 ## Implemented milestones and compatibility constraints
 
-CHIP-8, SUPER-CHIP and XO-CHIP are implemented in `src/farm.8o` and built by
-`./build.sh all`. Mega-Chip remains pending. Preserve the monochrome ROM bytes
+CHIP-8, SUPER-CHIP, XO-CHIP and Mega-Chip are implemented in `src/farm.8o` and built by
+`./build.sh all`. Preserve the monochrome ROM bytes
 when a change affects only XO. See `docs/xo.md` for tested behavior, memory layout,
 palette presets and the native JAXE sprite/audio compatibility sequences.
-XO uses independent logical terrain, two cached base planes and an ant mask;
+XO uses independent logical terrain and a packed logical ant mask;
 texture and sound must not consume simulation randomness. Sound starts muted,
 with F toggling and preserving its preference across in-ROM resets. Test exact
 colors, full population, long simulations and actual native-core behavior before
@@ -239,13 +240,13 @@ for the current XO build: **no texture anywhere**, black sky, solid dark-gray
 tunnels, solid light-gray soil and white ants. Match JAXE's existing Default theme
 using indices 0 (sky), 1 (ants), 2 (soil), 3 (tunnels). Octo/C-Octo presets and the
 local preview must agree. Keep simulation and the two monochrome ROMs unchanged.
-The original Mega-Chip color/meshing requirements remain pending.
+Mega color/sprites/PCM are implemented below; meshing was replaced by the user-approved pixel-scaler fallback.
 
 
 ### Numbered build artifacts
 
 Every successful build invocation advances `BUILD_NUMBER` once. All selected
-targets share that number and emit immutable `infinifarm-bN[.schip|.xo].ch8`
+targets share that number and emit immutable `infinifarm-bN[.schip|.xo|.megachip].ch8`
 filenames alongside canonical ROMs used by existing tests. Always launch the
 numbered artifact; `build/latest.json` records its path. Never overwrite previous
 numbered ROMs. Numbering must not change ROM bytes or consume a number on failed
@@ -263,9 +264,27 @@ than pixel scaling and exceeded SUPER-CHIP's 4 KiB budget. Use the requested fas
 2× pixel-scaler fallback; do not claim the shipping renderer smooths edges.
 No texture is added. See `docs/scaling.md` and its measured report.
 
-For pending Mega-Chip, start with pixel scaling and require fresh performance
-evidence before reintroducing terrain smoothing. Its original logical/display
-sizes remain pending; this milestone does not implement Mega-Chip.
+Mega-Chip uses pixel scaling; require fresh performance evidence before
+reintroducing terrain smoothing. Its logical/display grids are 128×96/256×192.
 
 The checkout now resides at `~/Projects/infinifarm-chip8`, moved intact from the
 Termux temporary directory at the user's request. Continue work from this tree.
+
+
+### Mega implementation and sound clarification
+
+Mega uses native palette/sprite/PCM instructions, a 1,536-byte logical map,
+63 four-byte workers and a persistent indexed 256×192 terrain image. Rooms are
+5×3 logical cells for this larger world. Eight sprite directions and two 6×6
+frames are separate from the two-cell collision body. Preserve the previous
+three ROM bytes for Mega-only changes. Mega starts sound enabled, with F mute
+preserved across reset. **Only spawn and despawn cues are requested; no win tone.**
+PCM adapts the original VMU's ascending/descending Timer 1 patterns. Explicitly
+stop voices for legacy one-shot compatibility, including on pause/mute/reset.
+
+InfiniPlay's JAXE has no Mega support; do not claim a JAXE launch tests Mega.
+Use Cadmium Mega/RS-M8001 or the numbered local Mega HTML preview. Target timing
+is 50 Hz and 500,000 instructions/second (10,000 per frame), supported by the
+original Mega interpreter. Test color pixels, PCM payloads, mute, full record
+capacity, page bounds, trapped excavation, collapses and long-term growth/aging.
+See `docs/megachip.md` for current memory layout, evidence and limitations.

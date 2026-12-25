@@ -6,12 +6,12 @@ A living ant colony ported from [InfiniFarm VMU](https://github.com/infiniforge/
 
 Requires Node.js (18+) and a POSIX shell. The Octo compiler is vendored, so builds need no package downloads. In Termux: `pkg install nodejs git`.
 
-    ./build.sh all   # completed targets: chip8, schip and xo
+    ./build.sh all   # targets: chip8, schip, xo and megachip
     xdg-open "$PWD/infinifarm-b$(cat BUILD_NUMBER).ch8"
 
 Each successful build advances `BUILD_NUMBER` once and prints immutable filenames
 such as `infinifarm-bN.ch8`, `infinifarm-bN.schip.ch8` and
-`infinifarm-bN.xo.ch8`. An `all` build shares one number across its three targets.
+`infinifarm-bN.xo.ch8`, and `infinifarm-bN.megachip.ch8`. An `all` build shares one number across its four targets.
 Open the numbered ROM to avoid suspected same-name emulator caching. Existing
 numbered ROMs are never overwritten, and failed compilation does not advance the
 counter. Canonical filenames remain available for tests and packaging.
@@ -19,12 +19,12 @@ counter. Canonical filenames remain available for tests and packaging.
 
 Cold launches display the InfiniFarm splash while preparing the farm. Simulation
 starts once preparation and the five-second minimum are both complete. Initial
-terrain is drawn in tall strips rather than row by row. For practical simulation
+terrain is drawn in tall strips rather than row by row. For practical CHIP-8/SUPER-CHIP/XO simulation
 speed, use 50,000–60,000 instructions/second; Octo/C-Octo presets are in `config/`.
 Each ROM stays within its target instruction set and memory limits. See [startup, timing and the
 InfiniPlay APK build limitation](docs/startup.md).
 
-Controls: CHIP-8 key **5** pauses/resumes, **0** resets, and **F** toggles sound on XO-CHIP (initially muted). This port concentrates on the autonomous simulation; workers are not directly steered.
+Controls: CHIP-8 key **5** pauses/resumes, **0** resets, and **F** toggles sound on XO-CHIP (initially muted) and Mega-Chip (initially enabled). This port concentrates on the autonomous simulation; workers are not directly steered.
 
 ## Phase 1 milestone
 
@@ -35,7 +35,7 @@ The original 64×32 monochrome ROM uses only original CHIP-8 instructions and fi
 
 The independent vendored Octo emulator tests memory accesses, both shift/load-store quirk profiles, terrain indexing, collisions, births, aging, trapped excavation and cascading collapses. A successful `xdg-open` dispatch is not evidence of correct rendering in a particular Android app. See [the source audit](docs/vmu-source-audit.md) for the simulation contract and platform adaptations.
 
-SUPER-CHIP and XO-CHIP are functional below. Mega-Chip remains pending.
+SUPER-CHIP, XO-CHIP and Mega-Chip are functional below.
 
 ## SUPER-CHIP milestone
 
@@ -91,3 +91,24 @@ See [XO architecture, controls, memory, compatibility and verification](docs/xo.
 Automated tests cover exact colors, full capacity, long unattended simulation,
 collapses, trapped excavation and native JAXE frame/audio output. Device viewing
 and listening still need user confirmation.
+
+
+## Mega-Chip milestone
+
+    ./build.sh megachip
+    xdg-open "$PWD/build/infinifarm-b$(cat BUILD_NUMBER).megachip.html"
+
+Mega adds a 128×96 logical colony on a 256×192 color display, depth-shaded soil,
+animated red ant sprites, falling-soil highlights and capacity for 63 workers.
+It uses the tested 2× pixel-scaler approach and the shared simulation. Spawn and
+despawn play short rising/falling PCM cues adapted from the VMU; F mutes them.
+The original three ROMs are unchanged.
+
+**InfiniPlay's current JAXE core cannot run Mega-Chip.** Use Cadmium's Mega preset
+or the self-contained local preview above. Mega loads its RGB palette through
+ROM instructions. Its recommended profile is 500,000 instructions/second with
+50 Hz timers; the field appears at about 5.72 emulated seconds including splash.
+
+See [Mega architecture, controls, compatibility and verification](docs/megachip.md).
+The 65,024-byte ROM passed long simulation, native Cadmium RGB/PCM checks and
+browser-preview harness tests. Device viewing/listening remains user-verifiable.

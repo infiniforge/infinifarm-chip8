@@ -3,7 +3,7 @@
 The XO ROM runs the shared 64×32 simulation, rendered at 128×64 with two display planes, four
 palette indices and capacity for 48 four-byte workers. Terrain remains a
 256-byte collision map. Rendering and sound do not consume simulation
-randomness or change terrain rules. Mega-Chip remains the next phase.
+randomness or change terrain rules. Mega-Chip is implemented separately; see [its notes](megachip.md).
 
 ## Build and run
 

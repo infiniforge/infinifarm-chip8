@@ -279,6 +279,6 @@
     "Fixed-seed population observations are not guaranteed birth rates.",
     "Instruction-derived seconds are not Android wall-clock timings.",
     "Device visual/sound quality remains user-verifiable.",
-    "Mega-Chip has not been implemented."
+    "This report covers the earlier targets; Mega has a separate verification report."
   ]
 }

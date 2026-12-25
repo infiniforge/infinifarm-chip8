@@ -32,9 +32,9 @@ the same 248/1,395 scheduler iterations. The slower prototype was removed from
 the production build. The shipping renderer uses nearest-neighbor pixel scaling;
 it does **not** claim smoothed edges. The full 128×64 display is still used.
 
-The user's fallback decision also guides the pending Mega-Chip port: begin with
-a pixel scaler, and require new performance evidence before adding CPU-side
-terrain smoothing there. Mega-Chip has not been implemented by this change.
+The user's fallback decision also guides Mega-Chip: use pixel scaling and require
+new performance evidence before adding CPU-side terrain smoothing. That target
+is now implemented separately; see [the Mega milestone](megachip.md).
 
 ## Drawing and bounds
 

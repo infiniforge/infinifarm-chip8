@@ -48,7 +48,7 @@ The body-render tests cover 5,440 cases per target, including stationary workers
 
 ## Scope
 
-XO-CHIP now extends the cached-byte collapse kernel and incremental ant drawing with two-plane color caches; see [the XO milestone](xo.md). `./build.sh all` builds the three completed targets. Mega-Chip remains pending, and the build rejects that unfinished target. The VMU source repository is unchanged.
+XO-CHIP now extends the cached-byte collapse kernel and incremental ant drawing with two-plane color caches; see [the XO milestone](xo.md). `./build.sh all` now also builds Mega-Chip; see [the Mega milestone](megachip.md). The VMU source repository is unchanged.
 
 
 ## Current logical-resolution milestone

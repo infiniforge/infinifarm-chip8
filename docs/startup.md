@@ -1,6 +1,6 @@
 # Splash-first startup and emulator speed
 
-All three completed targets show the original 48×32 InfiniFarm splash centered in the
+CHIP-8, SUPER-CHIP and XO show the original 48×32 InfiniFarm splash centered in the
 64×32 low-resolution display. The SUPER-CHIP and XO-CHIP targets change to 128×64 only when
 it is ready to draw the farm. Terrain preparation makes no display writes.
 
@@ -114,3 +114,14 @@ The splash minimum overlaps preparation and is not restarted afterward.
     python3 tests/jaxe-startup.py /path/to/libjaxe.so --xo
 
 See [logical resolution and pixel-scaler verification](scaling.md).
+
+
+## Mega startup
+
+Mega renders the same source bitmap centered at 192×128 on its 256×192 display.
+Its indexed splash storage becomes the persistent terrain image after the first
+presentation. Preparation leaves the displayed front buffer untouched, then the
+whole farm is presented in one native color sprite plus ant overlays. At the
+50 Hz / 500,000-instruction profile the farm is ready around 5.72 seconds; at
+250,000 it is about 11.36 seconds, with no fresh wait after preparation. The
+older three target binaries remain unchanged. See [Mega verification](megachip.md).

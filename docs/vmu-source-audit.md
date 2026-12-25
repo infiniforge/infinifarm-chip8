@@ -6,7 +6,7 @@ The tree contains one LC8670 assembly program, build counter/script, README/stat
 
 ## Rules retained
 
-- `targetbrain`, `axisroute`, `choose_step`, `advance`: each worker keeps a coarse target; use shortest wrapped X displacement; prefer an open X step, then Y; otherwise dig along a 16-way bearing. Odd bearings use a 2/5 diagonal cadence. Near-target workers clear a 3×2 chamber before replacing the target.
+- `targetbrain`, `axisroute`, `choose_step`, `advance`: each worker keeps a coarse target; use shortest wrapped X displacement; prefer an open X step, then Y; otherwise dig along a 16-way bearing. Odd bearings use a 2/5 diagonal cadence. Near-target workers clear a 3×2 chamber (5×3 on Mega) before replacing the target.
 - `dig_preserve`, `dig_ready`, `dig`: one excavation per worker per four colony ticks, staggered by record. A removed soil cell is deposited in an open top column, falling to the first support. Reject body/source landings. If no top opening exists, request sparse-column collapse rather than destroy soil.
 - `habitat`, `room`, `room4`: every fourth colony cycle samples a random worker. An empty wrapped 4×4 region starts collapse. Otherwise an empty 3×3 region may hatch a worker if both cells are free, with a one-in-four probability and a population cap.
 - Aging advances two age bits with approximately 1/256 probability per worker update. Retired records are compacted using the last worker. The last worker cannot age out.
@@ -17,7 +17,7 @@ The tree contains one LC8670 assembly program, build counter/script, README/stat
 
 The VMU uses its LCD as terrain, 64 scalar scratch bytes, 84 ant bytes at bank-1 $40–$93, row caches at $94–$a5, and BIOS flash staging at $7c–$ff. CHIP-8 has no framebuffer read instruction or VMU flash BIOS. This port uses an independent packed terrain bitmap and four-byte records `[x,y,age/phase/tail,target]`, with XOR overlays for monochrome displays. Ant rendering updates the body difference: a stationary worker needs no drawing, and an adjacent move changes only its old tail and new head. Falling grains use a two-row sprite, with individual points at the horizontal seam for clipping compatibility. Simulation scratch and terrain never alias executable instructions.
 
-The 64×32 world widens the original 48×32 world. All three targets now simulate 64×32 logical cells. SUPER-CHIP and XO draw those cells at 128×64 using exact 2×2 blocks, so chamber, ant and birth-room proportions agree across targets. The larger-display targets retain higher population caps. See [the resolution and spawning measurements](scaling.md). Original 16-way headings are derived on demand; the stored state retains two age bits, three fractional-phase bits and three tail-direction bits.
+The 64×32 world widens the original 48×32 world. The original three targets simulate 64×32 logical cells. Mega simulates 128×96 and displays 256×192 with 2× scaling; it expands near-target rooms to 5×3 logical cells for the larger world. SUPER-CHIP and XO draw those cells at 128×64 using exact 2×2 blocks, so chamber, ant and birth-room proportions agree across targets. The larger-display targets retain higher population caps. See [the resolution and spawning measurements](scaling.md). Original 16-way headings are derived on demand; the stored state retains two age bits, three fractional-phase bits and three tail-direction bits.
 
 Each iteration schedules one worker update, a cached-byte chunk of at most eight source cells. An aligned empty source byte may skip eight cells in one call. Full-top scans process one column per iteration. This bounds expensive terrain work and avoids the VMU's all-workers-per-frame deadline and birth-throttle mechanism. A rejected soil landing defers excavation until the next eligible tick, instead of an unbounded retry loop. Classic CHIP-8 has no equivalent VMU save slots or exit-save BIOS; persistence is left to emulator save states. Direct worker steering and VMU menu/audio assets are outside this autonomous-port UI. The original splash bitmap is reused at cold startup.
 
@@ -41,3 +41,13 @@ or structural rules. The revised XO presentation has no texture: black sky, dark
 tunnels, light-gray soil and white ants using JAXE Default. Color updates restore the exact underlying terrain when
 ants move or retire. Waveform/pitch cues do not consume simulation randomness.
 See [the XO memory and verification details](xo.md).
+
+
+## Mega extension
+
+Mega shares packed records, soil conservation and the cached-byte collapse
+kernel, adding six terrain pages and a 49,152-byte indexed drawing image.
+Native RGB sprites and a palette provide the color output; visual variation
+never feeds terrain decisions. Its PCM cues adapt the VMU's existing birth/death
+Timer 1 reload sequences. Spawn/despawn are the only Mega sound events. See
+[the Mega implementation and independent native checks](megachip.md).

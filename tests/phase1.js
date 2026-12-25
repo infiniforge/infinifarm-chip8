@@ -31,9 +31,10 @@ for(const quirks of [false,true]){
  m.set('population',4);m.terrain(()=>false);ant(m,0,20,20,192);
  for(let n=0;n<1024;n++){e.v[14]=0;m.call('unpack');m.call('worker');m.call('pack');assert.equal(m.get('population'),4);}
  // A buried head and tail can each be excavated without losing soil.
- m.set('mode',0);m.set('tick',0);ant(m,0,20,20,0);
- m.terrain((x,y)=>y>=m.cfg.GROUND&&!(y===20&&x===19));
- let soil=m.soil();e.v[14]=0;m.call('unpack');m.call('worker');assert(!m.bit(20,20),'buried head did not excavate');assert.equal(m.soil(),soil);
+ const buriedY=cfg.GROUND+10;
+ m.set('mode',0);m.set('tick',0);ant(m,0,20,buriedY,0);
+ m.terrain((x,y)=>y>=m.cfg.GROUND&&!(y===buriedY&&x===19));
+ let soil=m.soil();e.v[14]=0;m.call('unpack');m.call('worker');assert(!m.bit(20,buriedY),'buried head did not excavate');assert.equal(m.soil(),soil);
  // Cascade tests: random terrain, bank/byte seams, floor 10 and bottom edge.
  let state=72;
  const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state>>>24;};
