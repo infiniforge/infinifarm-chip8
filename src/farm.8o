@@ -3,6 +3,15 @@
 # va/vb head, vc packed age/phase/tail, vd target, ve record byte offset.
 # All shifts specify identical operands: VIP and modern shift quirks agree.
 # Every load/save resets I explicitly: CHIP-8 and SCHIP I quirks agree.
+#if xo
+:macro idx A { i := long A }
+:macro source-byte { source-byte-index }
+:macro lower-byte { lower-byte-index }
+#else
+:macro idx A { i := A }
+:macro source-byte { idx terrain i += v0 }
+:macro lower-byte { idx terrain i += v0 }
+#endif
 :macro get A { i := A load v0 }
 :macro put A { i := A save v0 }
 :macro shr A { A >>= A }
@@ -12,6 +21,46 @@
 # instruction budget without accelerating unrelated CHIP-8 programs.
 : identity 73 70 65 82 77 56 1
 :byte TARGET_ID
+#if xo
+: globals
+: startup 0
+: muted 1
+: clear-globals
+: preparing 0
+: dig-offset 0
+: population 0
+: cursor 0
+: tick 0
+: mode 0
+: center 0
+: floor 0
+: row 0
+: column 0
+: remaining 0
+: changed 0
+: sparse-column 0
+: best-score 0
+: best-column 0
+: direction 0
+: chamber-index 0
+: paused 0
+: latch 0
+: retired 0
+: restart 0
+: old-record 0 0 0
+: mute-latch 0
+: sound-last 255
+: xo-delta1 0
+: xo-delta2 0
+: xo-draw1 0
+: xo-draw2 0
+: clear-globals-end
+: collapse-pixels 0
+: collapse-pair 0
+: collapse-current 0
+: collapse-right 0
+: xo-state-end
+#endif
 : main
  cold-splash
 : splash-visible
@@ -21,12 +70,15 @@
  # the cold-boot splash whose storage is now the live terrain map.
  v0 := 0 put startup
 : prepare-farm
+#if xo
+ silence
+#endif
  # Only scalar state needs clearing: births overwrite each complete record.
  # Startup timing is kept separate from the scalar reset range.
  v8 := 0
  loop
   v0 := 0
-  i := clear-globals i += v8 save v0
+  idx clear-globals i += v8 save v0
   v8 += 1
   if v8 != CLEAR_SIZE then
  again
@@ -51,6 +103,9 @@
  initial-holes
  vc := 0 vd := 255 ve := 0 pack
  v0 := 4 put population
+#if xo
+ xo-prepare
+#endif
 : startup-ready
  startup-clock
  get startup
@@ -59,17 +114,22 @@
 #if hi
  hires
 #endif
+#if xo
+ xo-show
+ v0 := 0 put preparing
+ ve := 0 unpack draw-ant
+#else
  clear
  # Batch the initial field: 8x15 strips on CHIP-8, 16x16 on SCHIP.
  v8 := 0
  loop
   v9 := GROUND
-  i := solid
+  idx solid
 #if hi
   sprite v8 v9 0
   v9 += 16 sprite v8 v9 0
   v9 += 16
-  i := solid-tail sprite v8 v9 0
+  idx solid-tail sprite v8 v9 0
   v8 += 16
 #else
   sprite v8 v9 15
@@ -82,6 +142,7 @@
  initial-holes
  vc := 0 vd := 255 ve := 0
  draw-ant
+#endif
  v0 := 0 put cursor
 : iteration
  controls
@@ -103,7 +164,7 @@
  unpack
  # Keep the old body on screen while logical terrain changes underneath it.
  # Pixel XORs commute; only the final body difference needs drawing.
- i := old-record save v2
+ idx old-record save v2
  v0 := 0 put retired
  worker
  pack
@@ -168,10 +229,14 @@
  return
 : initial-cell
  startup-clock
+#if xo
+ jump toggle
+#else
  get preparing
  if v0 != 0 then jump toggle
- i := point sprite v8 v9 1
+ idx point sprite v8 v9 1
  return
+#endif
 
 : controls
  # Edge latch for pause (5) and reset (0), with no blocking key wait.
@@ -192,10 +257,22 @@
  put latch
  v0 := 0
  if v0 key begin v0 := 1 put restart end
+#if xo
+ get mute-latch v1 := v0 v2 := 0 v0 := 15
+ if v0 key begin
+  v2 := 1
+  if v1 == 0 begin
+   get muted v3 := 1 v0 ^= v3 put muted
+   if v0 == 0 begin idx waveform audio end
+   if v0 != 0 then silence
+  end
+ end
+ v0 := v2 put mute-latch
+#endif
  return
 
 : unpack
- i := ants
+ idx ants
  i += ve
  load v3
  va := v0
@@ -208,14 +285,14 @@
  v1 := vb
  v2 := vc
  v3 := vd
- i := ants
+ idx ants
  i += ve
  save v3
  return
 
 # address/read/flip preserve v4..ve and pixel v8/v9.
 : address
- i := masks
+ idx masks
  v0 := v8
  v1 := 7
  v0 &= v1
@@ -232,13 +309,13 @@
  shl v2
 #endif
  v0 += v2
- i := terrain
+ idx terrain
 #if hi
  v2 := v9
  shr v2 shr v2 shr v2 shr v2
- if v2 == 1 then i := terrain-page1
- if v2 == 2 then i := terrain-page2
- if v2 == 3 then i := terrain-page3
+ if v2 == 1 then idx terrain-page1
+ if v2 == 2 then idx terrain-page2
+ if v2 == 3 then idx terrain-page3
 #endif
  i += v0
  return
@@ -252,8 +329,11 @@
  load v0
  v0 ^= v1
  address-save
- i := point
- sprite v8 v9 1
+#if xo
+ v0 := v1 xo-update-byte
+#else
+ idx point sprite v8 v9 1
+#endif
  return
 # Change only the packed map; callers can batch the matching pixel changes.
 : toggle
@@ -273,19 +353,24 @@
  v2 := vc
  v0 := 7
  v2 &= v0
- i := dx i += v2 load v0
+ idx dx i += v2 load v0
  v8 := va
  v8 -= v0
  v0 := XM v8 &= v0
- i := dy i += v2 load v0
+ idx dy i += v2 load v0
  v9 := vb
  v9 -= v0
  return
 : draw-ant
  v8 := va v9 := vb
- i := point sprite v8 v9 1
+#if xo
+ overlay-pixel
+ tail overlay-pixel
+#else
+ idx point sprite v8 v9 1
  tail
- i := point sprite v8 v9 1
+ idx point sprite v8 v9 1
+#endif
  return
 
 # Monochrome body differences: a legal step's new tail is the old head.
@@ -295,11 +380,11 @@
 : draw-update
  get retired
  if v0 != 0 begin
-  i := old-record load v2
+  idx old-record load v2
   va := v0 vb := v1 vc := v2
   jump draw-ant
  end
- i := old-record load v2
+ idx old-record load v2
  if va == v0 begin
   if vb == v1 begin
    v3 := vc v3 ^= v2
@@ -308,7 +393,7 @@
    # Same head, changed tail: handle as a two-tail pixel difference.
    tail
    v6 := v8 v7 := v9
-   i := old-record load v2
+   idx old-record load v2
    jump old-tail
   end
  end
@@ -320,9 +405,14 @@
  if v8 == v6 begin
   if v9 == v7 then return
  end
- i := point
+#if xo
+ overlay-pixel
+ v8 := v6 v9 := v7 overlay-pixel
+#else
+ idx point
  sprite v8 v9 1
  sprite v6 v7 1
+#endif
  return
 
 # Returns 1 if another ant occupies candidate v8/v9; clobbers v0..v5.
@@ -330,16 +420,16 @@
  v4 := 0
  loop
   if v4 != ve begin
-   i := ants i += v4 load v3
+   idx ants i += v4 load v3
    v3 := v0 v5 := v1
    if v3 == v8 begin
     if v5 == v9 then jump occupied-yes
    end
    v0 := 7 v2 &= v0
-   i := dx i += v2 load v0
+   idx dx i += v2 load v0
    v3 -= v0
    v0 := XM v3 &= v0
-   i := dy i += v2 load v0
+   idx dy i += v2 load v0
    v5 -= v0
    if v3 == v8 begin
     if v5 == v9 then jump occupied-yes
@@ -393,6 +483,9 @@
  flip
  v8 := v6 v9 := v7
  flip
+#if xo
+ v0 := 120 sound-event
+#endif
  v0 := 1 return
 : dig-failed
  v8 := v6 v9 := v7
@@ -415,7 +508,7 @@
    v0 := vc v1 := 192 v0 &= v1
    if v0 == 0 begin
     get population v0 += 252 put population
-    i := ants i += v0 load v3
+    idx ants i += v0 load v3
     va := v0 vb := v1 vc := v2 vd := v3
     v0 := 1 put retired
     return
@@ -515,9 +608,9 @@
  return
 : candidate
  v0 := v4 put direction
- i := dx i += v4 load v0
+ idx dx i += v4 load v0
  v8 := va v8 += v0 v0 := XM v8 &= v0
- i := dy i += v4 load v0
+ idx dy i += v4 load v0
  v9 := vb v9 += v0
  return
 : try-open
@@ -536,10 +629,10 @@
  v0 := 0 put chamber-index
  loop
   get chamber-index
-  i := roomdx i += v0 load v0
+  idx roomdx i += v0 load v0
   v8 := va v8 += v0 v0 := XM v8 &= v0
   get chamber-index
-  i := roomdy i += v0 load v0
+  idx roomdy i += v0 load v0
   v9 := vb v9 += v0
   if v9 < HEIGHT begin
    read
@@ -573,7 +666,7 @@
 : habitat
  # Uniform rejection sampling among live worker records.
  loop
-  ve := random { MAXANTS * 4 - 1 }
+  ve := random ANTMASK
   v0 := 252 ve &= v0
   get population
   if ve >= v0 then
@@ -603,10 +696,16 @@
  if v0 != 0 then return
  pack draw-ant
  get population v0 += 4 put population
+#if xo
+ v0 := 152 sound-event
+#endif
  return
 
 # Exclusive fixed cone; bounded source-cell batches per scheduler iteration.
 : start-collapse
+#if xo
+ v0 := 80 sound-event
+#endif
  v0 := 1 put mode
  get floor v0 += 255
  if v0 == HIGHEST then v0 += 255
@@ -622,6 +721,8 @@
  get center v0 -= v1 v1 := XM v0 &= v1
  put column
  return
+#if xo
+#else
 : cone
  get center v1 := v8 v1 -= v0 v0 := XM v1 &= v0
  if v1 > { WIDTH / 2 } begin v0 := WIDTH v0 -= v1 v1 := v0 end
@@ -630,7 +731,8 @@
  read
  if v0 != 0 begin v0 := 0 return end
  v0 := 1 return
-#if chip8
+#endif
+#if bytecollapse
 # A bounded byte kernel for the 64x32 map. Ants remain frozen; every chunk
 # flushes terrain before returning to the scheduler. No framebuffer reads.
 # During scanning: v4 center, v5 destination radius, v6 candidate mask,
@@ -654,16 +756,16 @@
   jump collapse-chunk-done
  end
  # Explicit addresses retain both FX55/FX65 I-register conventions.
- v0 := v6 v0 += 7
- if v8 < 8 then v0 += 8
- i := terrain i += v0 load v0 vb := v0
- v0 := v6 v0 += 8
- i := terrain i += v0 load v0 vc := v0
- v0 := v6 v0 += 9
- if v8 >= 56 then v0 += 248
- i := terrain i += v0 load v0 vd := v0
+ v0 := v6 v0 += { ROW_BYTES - 1 }
+ if v8 < 8 then v0 += ROW_BYTES
+ lower-byte load v0 vb := v0
+ v0 := v6 v0 += ROW_BYTES
+ lower-byte load v0 vc := v0
+ v0 := v6 v0 += { ROW_BYTES + 1 }
+ if v8 >= LAST_BYTE_X then v0 += { 256 - ROW_BYTES }
+ lower-byte load v0 vd := v0
  v0 := v8 v1 := 7 v0 &= v1
- i := masks i += v0 load v0 v7 := v0
+ idx masks i += v0 load v0 v7 := v0
  # Fully blocked lower neighborhoods cannot move any source grain. Preserve
  # exactly one random choice per solid source cell, as the scalar pass does.
  if vb != 255 then jump collapse-candidates
@@ -731,23 +833,48 @@
  # v6 held the conservative candidate mask. Reconstruct this byte's address
  # from the unchanged chunk-start column and source row, only when flushing.
  get column shr v0 shr v0 shr v0
- v1 := v9 shl v1 shl v1 shl v1 v0 += v1 v6 := v0
- i := terrain i += v0 load v0 v4 := v0 v4 ^= va
+ v1 := v9 shl v1 shl v1 shl v1
+#if xo
+ shl v1
+#endif
+ v0 += v1 v6 := v0
+ source-byte load v0 v4 := v0 v4 ^= va
  if v4 == 0 then jump collapse-chunk-done
  get changed
  if v0 == 0 begin v0 := v9 v0 += 2 put changed end
- v0 := v6 i := terrain i += v0 v0 := va save v0
- v0 := v6 v0 += 7 v1 := v6 v2 := 7 v1 &= v2
- if v1 == 0 then v0 += 8
- v2 := v0 i := terrain i += v0 load v0 v5 := v0 v5 ^= vb
- i := terrain i += v2 v0 := vb save v0
- v0 := v6 v0 += 8 v2 := v0
- i := terrain i += v0 load v0 v7 := v0 v7 ^= vc
- i := terrain i += v2 v0 := vc save v0
- v0 := v6 v0 += 9
- if v1 == 7 then v0 += 248
- v2 := v0 i := terrain i += v0 load v0 v3 := v0 v3 ^= vd
- i := terrain i += v2 v0 := vd save v0
+ v0 := v6 source-byte v0 := va save v0
+ v0 := v6 v0 += { ROW_BYTES - 1 } v1 := v6 v2 := { ROW_BYTES - 1 } v1 &= v2
+ if v1 == 0 then v0 += ROW_BYTES
+ v2 := v0 lower-byte load v0 v5 := v0 v5 ^= vb
+#if xo
+ v0 := v2 lower-byte
+#else
+ idx terrain i += v2
+#endif
+ v0 := vb save v0
+ v0 := v6 v0 += ROW_BYTES v2 := v0
+ lower-byte load v0 v7 := v0 v7 ^= vc
+#if xo
+ v0 := v2 lower-byte
+#else
+ idx terrain i += v2
+#endif
+ v0 := vc save v0
+ v0 := v6 v0 += { ROW_BYTES + 1 }
+#if xo
+ v1 := v6 v2 := { ROW_BYTES - 1 } v1 &= v2
+#endif
+ if v1 == { ROW_BYTES - 1 } then v0 += { 256 - ROW_BYTES }
+ v2 := v0 lower-byte load v0 v3 := v0 v3 ^= vd
+#if xo
+ v0 := v2 lower-byte
+#else
+ idx terrain i += v2
+#endif
+ v0 := vd save v0
+#if xo
+ xo-collapse-draw
+#else
  # One 8x2 XOR sprite shows all changes in the source/current lower byte.
  # Only diagonal spills into neighboring bytes need extra sprites. Merge a
  # lone cross-byte fall, or draw a two-spill pair directly, so this never
@@ -769,27 +896,28 @@
    if v3 != 0 begin
     if v4 != 0 begin
      if v4 != 56 begin
-      v4 += 255 i := fall-left sprite v4 v9 2
-      v4 += 8 i := fall-right sprite v4 v9 2
+      v4 += 255 idx fall-left sprite v4 v9 2
+      v4 += 8 idx fall-right sprite v4 v9 2
       jump collapse-chunk-done
      end
     end
    end
   end
  end
- i := collapse-pixels save v3
- i := collapse-pair sprite v4 v9 2
+ idx collapse-pixels save v3
+ idx collapse-pair sprite v4 v9 2
  v9 += 1
  if v0 != 0 begin
   v4 += 248 v5 := XM v4 &= v5
-  i := collapse-pixels sprite v4 v9 1
+  idx collapse-pixels sprite v4 v9 1
   v4 += 8 v4 &= v5
  end
  if v3 != 0 begin
   v4 += 8 v5 := XM v4 &= v5
-  i := collapse-right sprite v4 v9 1
+  idx collapse-right sprite v4 v9 1
  end
  v9 += 255
+#endif
 : collapse-chunk-done
  v0 := v8 put column
  v0 := ve put remaining
@@ -815,7 +943,6 @@
  if v1 > { WIDTH / 2 } begin v0 := WIDTH v0 -= v1 v1 := v0 end
  if v1 > v5 begin v0 := 0 return end
  v0 := 1 return
-
 #else
 # Poll input once per bounded group, instead of once per collapse cell.
 # Eight calls bound input latency without scanning the entire field.
@@ -889,23 +1016,26 @@
  prepare-row
  return
 
+#if xo
+#else
 # Adjacent source/destination pixels fit a 2-row sprite. At the horizontal
 # seam, use two points so wrapping and clipping interpreters draw identically.
 : draw-fall
  if v4 == v8 begin
-  i := fall-vertical sprite v8 v9 2 return
+  idx fall-vertical sprite v8 v9 2 return
  end
  v0 := v4 v0 -= v8
  if v0 == 1 begin
-  i := fall-right sprite v8 v9 2 return
+  idx fall-right sprite v8 v9 2 return
  end
  if v0 == 255 begin
   v8 += 255
-  i := fall-left sprite v8 v9 2 return
+  idx fall-left sprite v8 v9 2 return
  end
- i := point sprite v8 v9 1 sprite v4 v5 1
+ idx point sprite v8 v9 1 sprite v4 v5 1
  return
 
+#endif
 # Full-top fallback scans a single column per iteration (bounded HEIGHT reads).
 : sparse-step
  get sparse-column v8 := v0
@@ -928,6 +1058,207 @@
  v0 := 0 put changed
  start-collapse
  return
+#if xo
+# All color/cache helpers preserve v4..ve. This offset adds the complete
+# row-major byte address to a long-I map base, preserving mask v1/value v3.
+: xo-offset
+ v0 := v8 shr v0 shr v0 shr v0
+ v2 := v9 shl v2 shl v2 shl v2 shl v2
+ v0 += v2 i += v0
+ v0 := v9 shr v0 shr v0 shr v0 shr v0
+ v2 := 128
+ loop
+  if v0 == 0 then return
+  i += v2 i += v2 v0 += 255
+ again
+: source-byte-index
+ v1 := v9
+ jump xo-byte-index
+: lower-byte-index
+ v1 := v9 v1 += 1
+: xo-byte-index
+ shr v1 shr v1 shr v1 shr v1
+ idx terrain
+ if v1 == 1 then idx terrain-page1
+ if v1 == 2 then idx terrain-page2
+ if v1 == 3 then idx terrain-page3
+ i += v0 return
+: xo-mask
+ v0 := v8 v2 := 7 v0 &= v2
+ idx masks i += v0 load v0 v1 := v0
+ return
+: xo-base-color
+ xo-mask
+ v3 := 0
+ idx base-plane1 xo-offset load v0 v0 &= v1
+ if v0 != 0 then v3 := 1
+ idx base-plane2 xo-offset load v0 v0 &= v1
+ if v0 != 0 then v3 += 2
+ v0 := v3 return
+: color-xor
+ if v0 == 0 then return
+ if v0 == 1 then plane 1
+ if v0 == 2 then plane 2
+ if v0 == 3 then plane 3
+ idx point sprite v8 v9 1
+ plane 1 return
+: overlay-pixel
+ xo-mask
+ idx ant-mask xo-offset load v0 v0 ^= v1 v3 := v0
+ idx ant-mask xo-offset v0 := v3 save v0
+ xo-base-color
+ v1 := 3 v0 ^= v1
+ jump color-xor
+
+# v0 is the terrain-change mask in this byte. Base planes are updated even
+# under ants; red overlays stay visible until their own body pixels move.
+: xo-update-byte
+ if v0 == 0 then return
+ v3 := v0
+ idx delta-plane1 xo-offset load v0 v0 &= v3 put xo-delta1
+ v1 := v0
+ idx base-plane1 xo-offset load v0 v0 ^= v1 v1 := v0
+ idx base-plane1 xo-offset v0 := v1 save v0
+ idx delta-plane2 xo-offset load v0 v0 &= v3 put xo-delta2
+ v1 := v0
+ idx base-plane2 xo-offset load v0 v0 ^= v1 v1 := v0
+ idx base-plane2 xo-offset v0 := v1 save v0
+ idx ant-mask xo-offset load v0 v1 := 255 v0 ^= v1 v1 := v0
+ get xo-delta1 v0 &= v1 put xo-draw1 v3 := v0
+ get xo-delta2 v0 &= v1 put xo-draw2 v3 |= v0
+ if v3 == 0 then return
+ v0 := v8 v1 := 248 v0 &= v1
+ plane 3 idx xo-draw1 sprite v0 v9 1 plane 1
+ return
+: xo-collapse-draw
+ # Four deltas: previous lower byte, source, current lower byte, next lower.
+ v0 := v5 v1 := v4 v2 := v7 idx collapse-pixels save v3
+ v7 := v8
+ v8 := v6 v0 := 15 v8 &= v0 shl v8 shl v8 shl v8
+ get collapse-pair xo-update-byte
+ v9 += 1
+ v8 += 248 v0 := XM v8 &= v0
+ get collapse-pixels xo-update-byte
+ v8 += 8 v0 := XM v8 &= v0
+ get collapse-current xo-update-byte
+ v8 += 8 v0 := XM v8 &= v0
+ get collapse-right xo-update-byte
+ v9 += 255 v8 := v7
+ return
+
+: xo-prepare
+ # XO range stores preserve I regardless of FX55/FX65 compatibility settings.
+ idx ant-mask
+ v0 := 0 v1 := 0 v2 := 0 v3 := 0 v4 := 0 v5 := 0 v6 := 0 v7 := 0
+ v8 := 8 v9 := 128
+ loop
+  save v0 - v7 i += v8 v9 += 255
+  if v9 != 0 then
+ again
+ v9 := 0
+ loop
+  startup-clock
+  v8 := 0
+  loop
+   # Coordinate-generated texture tables are built independently of soil.
+   idx soil-texture1 xo-offset load v0 v5 := v0
+   idx air-texture1 xo-offset load v0 v6 := v0
+   v7 := 0
+   if v9 >= GROUND begin v7 := 255 v7 ^= v6 end
+   va := v6 va ^= v5
+   vb := 255 vb ^= v5 vb ^= v7
+   idx terrain xo-offset load v0 v4 := v0
+   vc := v4 vc &= va vc ^= v6
+   vd := v4 vd &= vb vd ^= v7
+   idx base-plane1 xo-offset v0 := vc save v0
+   idx base-plane2 xo-offset v0 := vd save v0
+   v8 += 8
+   if v8 != WIDTH then
+  again
+  v9 += 1
+  if v9 != HEIGHT then
+ again
+ xo-prepare-tiles
+ idx waveform audio
+ v0 := 0 buzzer := v0
+ v0 := 255 put sound-last
+ return
+
+# Pack the procedural frame into 16x16 two-plane tiles behind the splash.
+# The visible transition uses 32 tiles per plane. Drawing each plane separately
+# also avoids legacy JAXE dual-plane DXY0 row-count quirk behavior.
+: xo-tile-index
+ idx startup-tiles
+ if ve == 1 then idx startup-tiles-page1
+ if ve == 2 then idx startup-tiles-page2
+ if ve == 3 then idx startup-tiles-page3
+ if ve == 4 then idx startup-tiles-page4
+ if ve == 5 then idx startup-tiles-page5
+ if ve == 6 then idx startup-tiles-page6
+ if ve == 7 then idx startup-tiles-page7
+ v0 := vb v0 += v6 i += v0
+ return
+: xo-prepare-tiles
+ v8 := 0 v9 := 0
+ loop
+  startup-clock
+  v4 := v9 v5 := 0 v6 := 0
+  vb := v8 v0 := 48 vb &= v0 shl vb shl vb
+  ve := v9 shr ve shr ve shr ve shr ve shl ve
+  v0 := v8 shr v0 shr v0 shr v0 shr v0 shr v0 shr v0 ve += v0
+  loop
+   v7 := 16 v9 := v4
+   loop
+    idx base-plane1
+    if v5 != 0 then idx base-plane2
+    xo-offset load v1 v3 := v0
+    xo-tile-index v0 := v3 save v1
+    v9 += 1 v6 += 2 v7 += 255
+    if v7 != 0 then
+   again
+   v5 += 1
+   if v5 != 2 then
+  again
+  v9 := v4 v8 += 16
+  if v8 == WIDTH begin v8 := 0 v9 += 16 end
+  if v9 != HEIGHT then
+ again
+ return
+: xo-show
+ plane 3 clear
+ idx startup-tiles v0 := 32 v8 := 0 v9 := 0
+ loop
+  plane 1 sprite v8 v9 0 i += v0
+  plane 2 sprite v8 v9 0 i += v0
+  v8 += 16
+  if v8 == WIDTH begin v8 := 0 v9 += 16 end
+  if v9 != HEIGHT then
+ again
+ plane 1
+ return
+
+# One silent tick also lets legacy JAXE clear its latched beep flag; setting
+# ST straight to zero while it is playing can leave that flag stuck on.
+: silence
+ idx silent-wave audio v0 := 1 buzzer := v0 return
+
+# Brief, sparse noise bursts. They never consume the simulation RNG.
+# Starts muted; F enables/disables sound. At most one cue per colony tick.
+: sound-event
+ v3 := v0
+ get muted
+ if v0 != 0 then return
+ get sound-last v1 := v0
+ get tick
+ if v0 == v1 then return
+ if v3 != 80 begin
+  v2 := v0 v1 := 7 v2 &= v1
+  if v2 != 0 then return
+ end
+ put sound-last
+ pitch := v3 v0 := 2 buzzer := v0
+ return
+#endif
 
 # Immutable startup routines are never executed after the first launch.
 : cold-clock
@@ -940,14 +1271,18 @@
 : cold-clock-end
 
 : cold-splash
+#if xo
+ plane 3 clear plane 1
+#else
  clear
+#endif
  v8 := 8 v9 := 0 v4 := 0
  loop
-  i := terrain i += v4 sprite v8 v9 15
+  idx terrain i += v4 sprite v8 v9 15
   v9 := 15 v0 := v4 v0 += 15
-  i := terrain i += v0 sprite v8 v9 15
+  idx terrain i += v0 sprite v8 v9 15
   v9 := 30 v0 := v4 v0 += 30
-  i := terrain i += v0 sprite v8 v9 2
+  idx terrain i += v0 sprite v8 v9 2
   v9 := 0 v8 += 8 v4 += 32
   if v8 != 56 then
  again
@@ -956,7 +1291,22 @@
  return
 : cold-splash-end
 
+: code-end
+#if xo
+:org 4096
+#endif
 : point 0x80
+#if xo
+0x80
+: silent-wave
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+: waveform
+@waveform@
+: soil-texture1
+@soil-texture@
+: air-texture1
+@air-texture@
+#endif
 : fall-vertical 128 128
 : fall-right 128 64
 : fall-left 64 128
@@ -969,6 +1319,8 @@
 : roomdx 255 0 1 255 0 1
 : roomdy 255 255 255 0 0 0
 :org { HERE + ( HERE % 2 ) }
+#if xo
+#else
 : globals
 : startup 0
 : clear-globals
@@ -995,14 +1347,20 @@
 : retired 0
 : restart 0
 : old-record 0 0 0
+: clear-globals-end
+#endif
 : ants
 :org { ants + ( MAXANTS * 4 ) }
 : ants-end
-#if chip8
+#if bytecollapse
 # Initialized before each buffered draw; separate from records and terrain.
+#if xo
+#else
 : collapse-pixels 0
-: collapse-pair 0 0
+: collapse-pair 0
+: collapse-current 0
 : collapse-right 0
+#endif
 #endif
 #if hi
 # The tail sprite reads its last eight zero bytes from the prepared sky row.
@@ -1023,4 +1381,37 @@
 #endif
 :org { terrain + ( TERRAIN_BYTES - 1 ) }
 0
+: terrain-end
+#if xo
+: ant-mask
+:org { HERE + ( TERRAIN_BYTES - 1 ) }
+0
+: delta-plane1
+@delta1@
+: delta-plane2
+@delta2@
+: base-plane1
+:org { HERE + ( TERRAIN_BYTES - 1 ) }
+0
+: base-plane2
+:org { HERE + ( TERRAIN_BYTES - 1 ) }
+0
+: startup-tiles
+:org { startup-tiles + 256 }
+: startup-tiles-page1
+:org { startup-tiles + 512 }
+: startup-tiles-page2
+:org { startup-tiles + 768 }
+: startup-tiles-page3
+:org { startup-tiles + 1024 }
+: startup-tiles-page4
+:org { startup-tiles + 1280 }
+: startup-tiles-page5
+:org { startup-tiles + 1536 }
+: startup-tiles-page6
+:org { startup-tiles + 1792 }
+: startup-tiles-page7
+:org { startup-tiles + ( ( TERRAIN_BYTES * 2 ) - 1 ) }
+0
+#endif
 : memory-end

@@ -2,7 +2,7 @@
 
 Authoritative source: infiniforge/infinifarm-vmu at commit `a1c7df764b354c0fc0b31d8f5eaaabd86cf1c7ed` (`colony.s`, build 65). The original checkout is read-only throughout this port.
 
-The tree contains one LC8670 assembly program, build counter/script, README/status notes, three focused C++ emulator fixtures with Python assembly wrappers, a legacy full-simulation fixture/runner, font source/binary/instructions, and splash/menu image and bitmap assets. No AGENTS.md was present in the source checkout or its parent hierarchy. The fonts, splash and VMU menu assets are not needed for this simulation port. The test fixtures establish useful independent invariants; they are not a second simulation implementation.
+The tree contains one LC8670 assembly program, build counter/script, README/status notes, three focused C++ emulator fixtures with Python assembly wrappers, a legacy full-simulation fixture/runner, font source/binary/instructions, and splash/menu image and bitmap assets. No AGENTS.md was present in the source checkout or its parent hierarchy. The fonts and VMU menu assets are not used by this simulation port; the original splash bitmap is reused at cold startup. The test fixtures establish useful independent invariants; they are not a second simulation implementation.
 
 ## Rules retained
 
@@ -19,9 +19,9 @@ The VMU uses its LCD as terrain, 64 scalar scratch bytes, 84 ant bytes at bank-1
 
 The 64×32 world widens the original 48×32 world. Larger targets use 128×64 and double ground depth/target sector spacing. Chamber and two-cell body geometry stay in logical pixels; a larger world provides more territory and population rather than duplicating every cell. Original 16-way headings are derived on demand; the stored state retains two age bits, three fractional-phase bits and three tail-direction bits.
 
-Each iteration schedules one worker update, a CHIP-8 byte chunk of at most eight source cells, or a SUPER-CHIP batch of at most eight collapse-step calls. An aligned empty source byte may skip eight cells in one call. Full-top scans process one column per iteration. This bounds expensive terrain work and avoids the VMU's all-workers-per-frame deadline and birth-throttle mechanism. A rejected soil landing defers excavation until the next eligible tick, instead of an unbounded retry loop. Classic CHIP-8 has no equivalent VMU save slots or exit-save BIOS; persistence is left to emulator save states. Direct worker steering and VMU menu/audio assets are outside this autonomous-port UI. The original splash bitmap is reused at cold startup.
+Each iteration schedules one worker update, a CHIP-8/XO-CHIP byte chunk of at most eight source cells, or a SUPER-CHIP batch of at most eight collapse-step calls. An aligned empty source byte may skip eight cells in one call. Full-top scans process one column per iteration. This bounds expensive terrain work and avoids the VMU's all-workers-per-frame deadline and birth-throttle mechanism. A rejected soil landing defers excavation until the next eligible tick, instead of an unbounded retry loop. Classic CHIP-8 has no equivalent VMU save slots or exit-save BIOS; persistence is left to emulator save states. Direct worker steering and VMU menu/audio assets are outside this autonomous-port UI. The original splash bitmap is reused at cold startup.
 
-The progressive collapse follows the same cone and soil-conservation rules. CHIP-8 caches one source byte and three neighboring bytes from the row below; SUPER-CHIP retains per-cell reads and its empty-byte skip. CHIP-8 flushes each chunk before returning to the scheduler and renders byte differences through a separate four-byte scratch area. Its original scan order and random choices are preserved. Exact random paths and settling arrangements need not match the VMU: native CHIP-8 randomness and a wider world change the sequence of random decisions. The logical rules, not VMU addresses or instruction scheduling, are the port specification.
+The progressive collapse follows the same cone and soil-conservation rules. CHIP-8 and XO-CHIP cache one source byte and three neighboring bytes from the row below; SUPER-CHIP retains per-cell reads and its empty-byte skip. CHIP-8 flushes each chunk before returning to the scheduler and renders byte differences through a separate four-byte scratch area. Its original scan order and random choices are preserved. Exact random paths and settling arrangements need not match the VMU: native CHIP-8 randomness and a wider world change the sequence of random decisions. The logical rules, not VMU addresses or instruction scheduling, are the port specification.
 
 
 ## Splash startup
@@ -30,3 +30,13 @@ The VMU splash bitmap is reused without modifying the VMU checkout. Its bitmap s
 executable startup routines remain in immutable code; see [startup memory lifetimes](startup.md). The normal
 runtime code, active ant records and terrain do not alias. Scalar state is
 cleared explicitly, and births initialize all four bytes of each new record.
+
+
+## XO rendering isolation
+
+XO retains the packed logical terrain and four-byte records, with a 48-worker
+limit. Coordinate-generated texture tables, cached base-color planes and an
+explicit ant overlay mask supply four-color drawing without affecting collision
+or structural rules. Color updates restore the exact underlying terrain when
+ants move or retire. Waveform/pitch cues do not consume simulation randomness.
+See [the XO memory and verification details](xo.md).

@@ -1,7 +1,7 @@
 # Splash-first startup and emulator speed
 
-Both completed targets show the original 48×32 InfiniFarm splash centered in the
-64×32 low-resolution display. The SUPER-CHIP target changes to 128×64 only when
+All three completed targets show the original 48×32 InfiniFarm splash centered in the
+64×32 low-resolution display. The SUPER-CHIP and XO-CHIP targets change to 128×64 only when
 it is ready to draw the farm. Terrain preparation makes no display writes.
 
 The 60 Hz delay timer is eight bits wide. Two countdown stages keep the splash
@@ -20,7 +20,7 @@ the overwritten splash bitmap.
 
 The build checks exact terrain and ant allocation sizes, the scalar clear range,
 the skipped timing marker, immutable startup routine placement and the 4 KiB
-limit. CHIP-8 also has a separate four-byte collapse drawing buffer immediately
+limit for monochrome targets and the 64 KiB limit for XO. CHIP-8 also has a separate four-byte collapse drawing buffer immediately
 after the ant records, initialized before each use; the build checks its bounds. Emulator tests reject reentry into cold startup after simulation starts.
 Explicitly parenthesized allocation expressions avoid Octo's right-to-left
 arithmetic changing the intended terrain size.
@@ -95,3 +95,16 @@ These are emulated frame times from the core, not Android wall-clock timings.
 At the slow rate, the draw transition itself takes about half a second; at the
 recommended rate it completes within a frame. Simulation memory, soil, births,
 aging, collision and collapse checks remain covered by the existing suites.
+
+
+## XO startup extension
+
+XO prepares its texture/base-color caches and tile buffer behind the same
+splash. It draws 32 tiles separately on each plane and two ant pixels (66 draws),
+avoiding a dual-plane DXY0 quirk in current JAXE. At 50,000 instructions/second,
+preparation is about 4.78 seconds and the native JAXE first complete farm is at
+5.05 seconds. Slow default rates are functional but impractical for this color
+preparation. See [XO timing, palette requirements and native tests](xo.md).
+
+    node tests/startup.js xo
+    python3 tests/jaxe-startup.py /path/to/libjaxe.so --xo

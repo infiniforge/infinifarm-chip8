@@ -1,0 +1,101 @@
+{
+  "target": "xo",
+  "romBytes": 14124,
+  "romSha256": "e057da46ff8c0b2fd9e93369f07ae028d33c548d59348d0826f470bd7f7f69a7",
+  "logicalTerrainBytes": 1024,
+  "maxWorkers": 48,
+  "mutableProgramBytes": 6372,
+  "codeEnd": 4032,
+  "memoryEnd": 14636,
+  "endurance": {
+    "target": "xo",
+    "seed": 731,
+    "iterations": 100000,
+    "colonyCycles": 34216,
+    "peak": 3,
+    "growth": 17,
+    "decline": 16,
+    "slides": 7,
+    "soil": 5609,
+    "seconds": 31.031,
+    "maxStagnant": 1000,
+    "instructions": 151105928,
+    "maxStack": 6,
+    "reads": 4941274,
+    "writes": 1622443,
+    "emulatedSeconds": 2518.4321333333332,
+    "timerTicks": 151105
+  },
+  "nativeJaxe": [
+    {
+      "target": "xo",
+      "ips": 50000,
+      "firstSplashSeconds": 0,
+      "logicalInitializationSeconds": 0.11666666666666667,
+      "firstCompleteFarmSeconds": 5.05,
+      "visitedHeadPositions": 77,
+      "bestPixelErrors": 0,
+      "nonzeroAudioSamples": 1220,
+      "mutedNonzeroSamples": 0
+    }
+  ],
+  "profile": {
+    "label": "phase3",
+    "results": [
+      {
+        "name": "4096 terrain reads",
+        "instructions": 134144,
+        "activeInstructions": 134144,
+        "draws": 0,
+        "spriteBytes": 0
+      },
+      {
+        "name": "2048 terrain flips",
+        "instructions": 632496,
+        "activeInstructions": 632496,
+        "draws": 2000,
+        "spriteBytes": 2000
+      },
+      {
+        "name": "5000 colony cycles",
+        "instructions": 15001604,
+        "activeInstructions": 5251285,
+        "draws": 5218,
+        "iterations": 5000,
+        "soil": 5609,
+        "population": 1
+      },
+      {
+        "name": "large fixed collapse",
+        "instructions": 6365078,
+        "activeInstructions": 6365078,
+        "draws": 9443,
+        "spriteBytes": 9443
+      }
+    ]
+  },
+  "checks": {
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "collapseFixturesPerProfile": 25,
+    "exactColorCollapseBatches": 10264,
+    "fullCapacityIterations": 10000,
+    "all48WorkerRecordsMoved": true,
+    "startupRatesIps": [
+      200,
+      1000,
+      12000,
+      50000,
+      60000
+    ],
+    "startupTransitionDraws": 66,
+    "preview": "DOM harness executes actual ROM, compares canvas RGBA colors and exercises controls/audio wiring"
+  },
+  "limitations": [
+    "Native JAXE has no exact RGB palette option; use supplied Octo/C-Octo presets or local preview.",
+    "Android app/browser viewing and speaker quality require user verification.",
+    "Low default instruction rates are impractical; broad collapses remain expensive."
+  ]
+}

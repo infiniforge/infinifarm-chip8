@@ -1,0 +1,14 @@
+{
+  "tickrate": 1000,
+  "maxSize": 65024,
+  "enableXO": true,
+  "shiftQuirks": false,
+  "loadStoreQuirks": false,
+  "logicQuirks": false,
+  "clipQuirks": false,
+  "vBlankQuirks": false,
+  "backgroundColor": "#87CEEB",
+  "fillColor": "#000000",
+  "fillColor2": "#96643C",
+  "blendColor": "#E53935"
+}

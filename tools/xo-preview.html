@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InfiniFarm XO-CHIP</title>
+<style>
+body{margin:0;min-height:100dvh;display:grid;place-content:center;background:#151717;color:#eee;font:16px system-ui;text-align:center}main{width:min(96vw,960px)}h1{font-size:1.3rem;font-weight:500}canvas{width:100%;aspect-ratio:2;image-rendering:pixelated;background:#87ceeb}nav{display:flex;justify-content:center;gap:12px;margin:20px}button{font:inherit;color:inherit;background:#303536;border:1px solid #687273;border-radius:6px;padding:10px 18px;touch-action:manipulation}p{color:#afb9b9;font-size:.85rem}#status{min-height:1.3em}
+</style>
+<main><h1>InfiniFarm</h1><canvas width="128" height="64" aria-label="Living ant colony"></canvas>
+<nav><button id="pause">Pause</button><button id="reset">Reset</button><button id="sound">Sound: off</button></nav>
+<p>Keys: 5 pause · 0 reset · F sound</p><p id="status" role="status"></p></main>
+<script>
+// Vendored Octo emulator; license included below.
+@emulator@
+</script><script>
+(()=>{
+'use strict';
+const rom=@rom@,labels=@labels@,palette=@palette@;
+const e=new Emulator();e.enableXO=true;e.maxSize=65024;
+e.shiftQuirks=false;e.loadStoreQuirks=false;e.logicQuirks=false;e.clipQuirks=false;
+const status=document.querySelector('#status');
+window.haltBreakpoint=message=>{e.halted=true;status.textContent=String(message);};
+e.init({rom});
+const canvas=document.querySelector('canvas'),context=canvas.getContext('2d',{alpha:false});
+const colors=palette.map(hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16)));
+let soundContext,source,gain,lastPattern='',lastPitch=-1;
+function unlockAudio(){
+ try{if(!soundContext){soundContext=new(window.AudioContext||window.webkitAudioContext)();gain=soundContext.createGain();gain.gain.value=0;const filter=soundContext.createBiquadFilter();filter.type='highpass';filter.frequency.value=150;gain.connect(filter);filter.connect(soundContext.destination);}soundContext.resume().catch(()=>{status.textContent='Audio is unavailable in this browser.';});}
+ catch(_){status.textContent='Audio is unavailable in this browser.';}
+}
+function audio(){
+ if(!soundContext)return;
+ const key=e.pattern.join(',');
+ if(key!==lastPattern||e.pitch!==lastPitch){
+  if(source)source.stop();
+  const buffer=soundContext.createBuffer(1,128,soundContext.sampleRate),samples=buffer.getChannelData(0);
+  for(let j=0;j<128;j++)samples[j]=(e.pattern[j>>3]&(128>>(j&7)))?1:-1;
+  source=soundContext.createBufferSource();source.buffer=buffer;source.loop=true;source.playbackRate.value=4000*Math.pow(2,(e.pitch-64)/48)/soundContext.sampleRate;source.connect(gain);source.start();lastPattern=key;lastPitch=e.pitch;
+ }
+ gain.gain.setTargetAtTime(e.st>0&&!e.m[labels.muted]&&!document.hidden?0.035:0,soundContext.currentTime,.002);
+}
+function paint(){
+ const w=e.hires?128:64,h=e.hires?64:32;
+ if(canvas.width!==w){canvas.width=w;canvas.height=h;}
+ const image=context.createImageData(w,h);
+ for(let j=0;j<w*h;j++){const color=colors[(e.p[0][j]||0)+2*(e.p[1][j]||0)];image.data.set([...color,255],j*4);}
+ context.putImageData(image,0,0);
+ document.querySelector('#pause').textContent=e.m[labels.paused]?'Resume':'Pause';
+ document.querySelector('#sound').textContent='Sound: '+(e.m[labels.muted]?'off':'on');
+}
+const keys={'5':'w','0':'x',f:'v',F:'v'};
+const pendingKeys=[];
+function press(key,latch){pendingKeys.push({key,latch,pressed:false});}
+function pumpKeys(){const event=pendingKeys[0];if(!event)return;if(!event.pressed&&e.m[event.latch]===0){e.keys[event.key]=1;event.pressed=true;}else if(event.pressed&&e.m[event.latch]!==0){delete e.keys[event.key];pendingKeys.shift();}}
+document.querySelector('#pause').onclick=()=>press('w',labels.latch);document.querySelector('#reset').onclick=()=>press('x',labels.restart);document.querySelector('#sound').onclick=()=>{unlockAudio();press('v',labels.muteLatch);};
+window.addEventListener('keydown',event=>{const key=keys[event.key];if(key){event.preventDefault();if(key==='v')unlockAudio();e.keys[key]=1;}});
+window.addEventListener('keyup',event=>{const key=keys[event.key];if(key){event.preventDefault();delete e.keys[key];}});
+window.addEventListener('blur',()=>{e.keys={};});
+let last=0,frames=0,instructionBudget=0;
+function frame(now){
+ if(!last)last=now;
+ frames+=Math.min((now-last)/1000,.1)*60;last=now;
+ try{while(frames>=1&&!e.halted){instructionBudget+=50000/60;const count=Math.floor(instructionBudget);instructionBudget-=count;for(let n=0;n<count&&!e.halted;n++){e.opcode();pumpKeys();}audio();if(e.dt>0)e.dt--;if(e.st>0)e.st--;frames--;}}
+ catch(error){e.halted=true;status.textContent='Emulation stopped: '+error.message;}
+ paint();requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{last=0;frames=0;e.keys={};pendingKeys.length=0;if(document.hidden&&gain)gain.gain.value=0;});
+requestAnimationFrame(frame);
+})();
+</script>
+<!-- @license@ -->
+</html>

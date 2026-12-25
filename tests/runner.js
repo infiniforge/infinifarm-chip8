@@ -23,10 +23,11 @@ function machine(target='chip8',seed=731,quirks=false,options={}){
   return h===15&&[0x07,0x0a,0x15,0x18,0x1e,0x29,0x33,0x55,0x65].includes(lo);
  };
  const coldRanges=['cold-clock','cold-splash'].filter(n=>cfg.labels[n]!==undefined).map(n=>[cfg.labels[n],cfg.labels[n+'-end']]);
- const ranges=[[0x200,0x202],[Math.max(0x202,cfg.labels.main),cfg.labels.point],...coldRanges.filter(([start])=>start>=cfg.labels.point)];
- if(target==='chip8'||target==='schip')for(const [start,end]of ranges)for(let p=start;p<end;p+=2){
+ const ranges=[[0x200,0x202],[Math.max(0x202,cfg.labels.main),(cfg.labels['code-end']||cfg.labels.point)],...coldRanges.filter(([start])=>start>=cfg.labels.point)];
+ if(target==='chip8'||target==='schip'||target==='xo')for(const [start,end]of ranges)for(let p=start;p<end;p+=2){
   const op=e.m[p]<<8|e.m[p+1];
-  assert(baseOpcode(op)||(target==='schip'&&(op===0x00ff||(op&0xf000)===0xd000)),`incompatible opcode ${op.toString(16)} at ${p.toString(16)}`);
+  if(target==='xo'&&op===0xf000){p+=2;continue;}
+  assert(baseOpcode(op)||(target!=='chip8'&&(op===0x00ff||(op&0xf000)===0xd000))||(target==='xo'&&((op&0xfcff)===0xf001||op===0xf002||(op&0xf0ff)===0xf03a||(op&0xf00f)===0x5002||(op&0xf00f)===0x5003)),`incompatible opcode ${op.toString(16)} at ${p.toString(16)}`);
  }
  let instructions=0,maxStack=0,reads=0,writes=0,clockUnits=0,timerTicks=0,booted=false;
  const ips=options.ips||60000;
@@ -38,16 +39,17 @@ function machine(target='chip8',seed=731,quirks=false,options={}){
   const p=e.pc,op=e.m[p]<<8|e.m[p+1];
   if(p===cfg.labels.iteration)booted=true;
   assert(!booted||!coldRanges.some(([a,b])=>p>=a&&p<b),'startup code reentered after boot');
-  const normal=p===0x200||(p>=cfg.labels.main&&p<cfg.labels.point);
+  const normal=p===0x200||(p>=cfg.labels.main&&p<(cfg.labels['code-end']||cfg.labels.point));
   assert(normal||!booted&&coldRanges.some(([a,b])=>p>=a&&p<b),`PC out of executable: ${p.toString(16)}`);
   const n=op&0xf, x=(op>>8)&15;
   if((op&0xf0ff)===0xf055){
-   assert(e.i>=cfg.labels.globals&&e.i+x<cfg.end,`write outside mutable memory ${e.i.toString(16)}`);writes+=x+1;
+   assert((target==='xo'?((e.i>=cfg.labels.globals&&e.i+x<cfg.labels['xo-state-end'])||(e.i>=cfg.labels.ants&&e.i+x<cfg.labels['ants-end'])||(e.i>=cfg.labels.terrain&&e.i+x<cfg.labels['delta-plane1'])||(e.i>=cfg.labels['base-plane1']&&e.i+x<cfg.end)):(e.i>=cfg.labels.globals&&e.i+x<cfg.end)),`write outside mutable memory ${e.i.toString(16)}`);writes+=x+1;
   }
   if((op&0xf0ff)===0xf065 || (op&0xf000)===0xd000 || op===0xf002){
    const length=op===0xf002?16:(op&0xf000)===0xd000?(n||32)*(e.plane===3?2:1):x+1;
    assert(e.i>=0&&e.i+length<=e.m.length,`read out of RAM ${e.i}`);reads+=length;
   }
+  if(target==='xo'&&(op&0xf00f)===0x5002){const count=Math.abs(x-((op>>4)&15))+1;assert(e.i>=cfg.labels['ant-mask']&&e.i+count<=cfg.labels['delta-plane1'],'range write outside ant mask');writes+=count;}
   e.opcode();++instructions;maxStack=Math.max(maxStack,e.r.length);assert(maxStack<=16);
   advanceClock(60);
   if(options.drawWait&&(op&0xf000)===0xd000)advanceClock((ips-clockUnits%ips)%ips);

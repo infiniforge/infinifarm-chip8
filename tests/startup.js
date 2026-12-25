@@ -34,15 +34,17 @@ for(const ips of [200,1000,12000,50000,60000])for(const quirks of [false,true]){
  else assert(start-shown<5.15,'excess delay after fast preparation');
  m.runTo('iteration');
  assert.equal(m.soil(),soil);assert.equal(m.get('population'),4);
- assert.deepStrictEqual([...e.p[0]],field,'initial farm display mismatch');
- assert.equal(draws-splashDraws,target==='chip8'?33:49,'unexpected transition draw count');
+ if(target==='xo')require('./xo-display').checkDisplay(m);
+ else assert.deepStrictEqual([...e.p[0]],field,'initial farm display mismatch');
+ assert.equal(draws-splashDraws,target==='chip8'?33:target==='xo'?66:49,'unexpected transition draw count');
  // Reset after unused ant records contain arbitrary previous worker data.
  for(let i=4;i<cfg.MAXANTS*4;i++)e.m[cfg.labels.ants+i]=(i*71)&255;
  const transition=draws-splashDraws;
  const instructions=m.stats().instructions;e.pc=cfg.labels['reset-farm'];
  m.runTo('iteration');
  assert.equal(m.get('population'),4);assert.equal(m.soil(),soil);
- assert.deepStrictEqual([...e.p[0]],field,'reset farm display mismatch');
- assert(m.stats().instructions-instructions<20000,'reset replayed startup wait');
+ if(target==='xo')require('./xo-display').checkDisplay(m);
+ else assert.deepStrictEqual([...e.p[0]],field,'reset farm display mismatch');
+ assert(m.stats().instructions-instructions<(target==='xo'?250000:20000),'reset replayed startup wait');
  console.log(target,{ips,quirks,splashDraws,preparationSeconds:+(prepared-shown).toFixed(3),minimumVisibleSeconds:+(start-shown).toFixed(3),transitionDraws:transition});
 }

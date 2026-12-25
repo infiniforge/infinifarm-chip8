@@ -6,7 +6,7 @@ A living ant colony ported from [InfiniFarm VMU](https://github.com/infiniforge/
 
 Requires Node.js (18+) and a POSIX shell. The Octo compiler is vendored, so builds need no package downloads. In Termux: `pkg install nodejs git`.
 
-    ./build.sh all   # completed targets: chip8 and schip
+    ./build.sh all   # completed targets: chip8, schip and xo
     xdg-open "$PWD/infinifarm.ch8"
 
 Cold launches display the InfiniFarm splash while preparing the farm. Simulation
@@ -16,7 +16,7 @@ speed, use 50,000–60,000 instructions/second; Octo/C-Octo presets are in `conf
 This remains standard CHIP-8 bytecode and memory. See [startup, timing and the
 InfiniPlay APK build limitation](docs/startup.md).
 
-Controls: CHIP-8 key **5** pauses/resumes, **0** resets. This port concentrates on the autonomous simulation; workers are not directly steered.
+Controls: CHIP-8 key **5** pauses/resumes, **0** resets, and **F** toggles sound on XO-CHIP (initially muted). This port concentrates on the autonomous simulation; workers are not directly steered.
 
 ## Phase 1 milestone
 
@@ -27,7 +27,7 @@ The original 64×32 monochrome ROM uses only original CHIP-8 instructions and fi
 
 The independent vendored Octo emulator tests memory accesses, both shift/load-store quirk profiles, terrain indexing, collisions, births, aging, trapped excavation and cascading collapses. A successful `xdg-open` dispatch is not evidence of correct rendering in a particular Android app. See [the source audit](docs/vmu-source-audit.md) for the simulation contract and platform adaptations.
 
-SUPER-CHIP is functional below. XO-CHIP and Mega-Chip remain pending while the shared core and rendering are optimized.
+SUPER-CHIP and XO-CHIP are functional below. Mega-Chip remains pending.
 
 ## SUPER-CHIP milestone
 
@@ -53,3 +53,29 @@ scan order and random choices are preserved. In JAXE at 50,000 instructions/seco
 a room cave-in dropped from 2.88 to 0.82 emulated seconds; a large collapse dropped
 from 27.75 to 9.32. SUPER-CHIP's ROM is unchanged by this optimization.
 See [collapse measurements and verification](docs/collapse.md).
+
+## XO-CHIP milestone
+
+    ./build.sh xo
+    xdg-open "$PWD/infinifarm.xo.ch8"
+    node tests/xo.js
+    node tests/endurance.js xo 100000
+
+The 128×64 four-color ROM supports 48 workers, deterministic soil/tunnel texture,
+red ant overlays and brief programmable noise effects. It shares the simulation
+and cached-byte collapse kernel with the monochrome builds. Color caches prepare
+behind the splash; the farm appears at about 5.05 emulated seconds at 50,000
+instructions/second in native JAXE. The ROM uses 14,124 bytes and requires XO's
+64 KiB address space. The original two ROMs remain byte-for-byte unchanged.
+
+Apply the [XO palette preset](config/xo-octo.json) in a configurable emulator.
+InfiniPlay's current JAXE has fixed themes and displays distinct grayscale indices
+with its Default theme; it cannot select the exact sky-blue/brown/red palette.
+For an exact-palette local preview, builds generate `build/infinifarm.xo.html`:
+
+    xdg-open "$PWD/build/infinifarm.xo.html"
+
+See [XO architecture, controls, memory, compatibility and verification](docs/xo.md).
+Automated tests cover exact colors, full capacity, long unattended simulation,
+collapses, trapped excavation and native JAXE frame/audio output. Device viewing
+and listening still need user confirmation.

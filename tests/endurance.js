@@ -5,7 +5,7 @@ const m=machine(target,seed),{e,cfg}=m;m.runTo('iteration');
 const soil=m.soil(),start=Date.now();let peak=1,growth=0,decline=0,slides=0,previous=1,oldMode=0,ticks=0,lastTick=0,stagnant=0,lastSignature='',maxStagnant=0;
 const dx=[1,1,0,-1,-1,-1,0,1],dy=[0,1,1,1,0,-1,-1,-1];
 function checkDisplay(){
- if(target==='xo')return; // XO colors get their own exact palette oracle.
+ if(target==='xo')return require('./xo-display').checkDisplay(m);
  const expected=[];
  for(let y=0;y<cfg.HEIGHT;y++)for(let x=0;x<cfg.WIDTH;x++)expected[y*cfg.WIDTH+x]=+m.bit(x,y);
  for(const a of m.ants()){
