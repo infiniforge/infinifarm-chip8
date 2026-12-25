@@ -155,3 +155,10 @@ Adding a palette to JAXE cannot supply Mega CPU/video instructions. A separate
 Cadmium-backed InfiniPlay profile is being integrated in the app repository;
 the existing installed JAXE-only build still requires a compatible emulator or
 the numbered HTML preview.
+
+The recommended 500,000-instruction rate is a configurable execution ceiling,
+not a claim of a single historical Mega hardware clock. RS-M8001's outer loop
+counts additional ticks and yields at CLS; its tick budget is not an instruction
+count. Native verification here drives the unchanged instruction engine with
+counted calls and checks actual RGB/PCM output. Cadmium's complete GUI/original
+outer-loop pacing has not been validated by that standalone harness.

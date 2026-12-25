@@ -284,7 +284,8 @@ stop voices for legacy one-shot compatibility, including on pause/mute/reset.
 
 InfiniPlay's JAXE has no Mega support; do not claim a JAXE launch tests Mega.
 Use Cadmium Mega/RS-M8001 or the numbered local Mega HTML preview. Target timing
-is 50 Hz and 500,000 instructions/second (10,000 per frame), supported by the
-original Mega interpreter. Test color pixels, PCM payloads, mute, full record
+is 50 Hz and a recommended configurable ceiling of 500,000 instructions/second
+(10,000 per frame). Do not equate this with one historical hardware clock or
+RS-M8001 outer-loop tick counts. Test color pixels, PCM payloads, mute, full record
 capacity, page bounds, trapped excavation, collapses and long-term growth/aging.
 See `docs/megachip.md` for current memory layout, evidence and limitations.
