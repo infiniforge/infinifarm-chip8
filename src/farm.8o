@@ -630,6 +630,193 @@
  read
  if v0 != 0 begin v0 := 0 return end
  v0 := 1 return
+#if chip8
+# A bounded byte kernel for the 64x32 map. Ants remain frozen; every chunk
+# flushes terrain before returning to the scheduler. No framebuffer reads.
+# During scanning: v4 center, v5 destination radius, v6 candidate mask,
+# v7 source bit. Loading/flushing temporarily reuses v6 for the byte offset.
+# v8/v9 source pixel, va source byte, vb/vc/vd lower neighbor bytes,
+# ve remaining cells in the current cone row. v0..v3 are scratch.
+: collapse-batch
+ jump collapse-step
+: collapse-step
+ get column v8 := v0
+ get row v9 := v0
+ terrain-address v6 := v0
+ load v0 va := v0
+ get remaining ve := v0
+ if va == 0 begin
+  # Even a partial first/last byte can be skipped without touching the RNG.
+  v0 := v8 v1 := 7 v0 &= v1
+  v1 := 8 v1 -= v0
+  if ve < v1 then v1 := ve
+  ve -= v1 v8 += v1 v0 := XM v8 &= v0
+  jump collapse-chunk-done
+ end
+ # Explicit addresses retain both FX55/FX65 I-register conventions.
+ v0 := v6 v0 += 7
+ if v8 < 8 then v0 += 8
+ i := terrain i += v0 load v0 vb := v0
+ v0 := v6 v0 += 8
+ i := terrain i += v0 load v0 vc := v0
+ v0 := v6 v0 += 9
+ if v8 >= 56 then v0 += 248
+ i := terrain i += v0 load v0 vd := v0
+ v0 := v8 v1 := 7 v0 &= v1
+ i := masks i += v0 load v0 v7 := v0
+ # Fully blocked lower neighborhoods cannot move any source grain. Preserve
+ # exactly one random choice per solid source cell, as the scalar pass does.
+ if vb != 255 then jump collapse-candidates
+ if vc != 255 then jump collapse-candidates
+ if vd != 255 then jump collapse-candidates
+ jump collapse-blocked-bits
+: collapse-candidates
+ # Align the three lower-neighbor occupancy bits with each source bit. A
+ # blocked bit stays blocked: lower soil only accumulates during this chunk.
+ v0 := vc shr v0
+ v1 := vb v2 := 1 v1 &= v2
+ if v1 != 0 then v0 += 128
+ v1 := vc shl v1
+ v2 := 128 v2 &= vd
+ if v2 != 0 then v1 += 1
+ v0 &= v1 v0 &= vc
+ v1 := 255 v0 ^= v1 v0 &= va
+ v6 := v0
+ if v6 != 0 then jump collapse-active-byte
+: collapse-blocked-bits
+ v0 := va v0 &= v7
+ if v0 != 0 then v0 := random 1
+ v8 += 1 v0 := XM v8 &= v0
+ ve += 255 shr v7
+ if ve == 0 then jump collapse-chunk-done
+ if v7 != 0 then jump collapse-blocked-bits
+ jump collapse-chunk-done
+: collapse-active-byte
+ get center v4 := v0
+ get floor v5 := v0 v5 -= v9 v5 += 255
+: collapse-source-bit
+ v0 := va v0 &= v7
+ if v0 == 0 then jump collapse-next-bit
+ v0 := v6 v0 &= v7
+ if v0 == 0 begin v0 := random 1 jump collapse-next-bit end
+ v3 := 0
+ collapse-free
+ if v0 == 0 begin
+  v3 := random 1
+  if v3 == 0 then v3 := 255
+  collapse-free
+  if v0 == 0 begin
+   v0 := 0 v0 -= v3 v3 := v0
+   collapse-free
+  end
+ end
+ if v0 != 0 begin
+  # v2 is the destination bit. Only the source loses soil in this sweep.
+  va ^= v7
+  if v3 == 1 begin
+   if v7 == 1 begin vd ^= v2 jump collapse-bit-moved end
+  end
+  if v3 == 255 begin
+   if v7 == 128 begin vb ^= v2 jump collapse-bit-moved end
+  end
+  vc ^= v2
+: collapse-bit-moved
+ end
+: collapse-next-bit
+ v8 += 1 v0 := XM v8 &= v0
+ ve += 255 shr v7
+ if ve == 0 then jump collapse-flush
+ if v7 != 0 then jump collapse-source-bit
+: collapse-flush
+ # v6 held the conservative candidate mask. Reconstruct this byte's address
+ # from the unchanged chunk-start column and source row, only when flushing.
+ get column shr v0 shr v0 shr v0
+ v1 := v9 shl v1 shl v1 shl v1 v0 += v1 v6 := v0
+ i := terrain i += v0 load v0 v4 := v0 v4 ^= va
+ if v4 == 0 then jump collapse-chunk-done
+ get changed
+ if v0 == 0 begin v0 := v9 v0 += 2 put changed end
+ v0 := v6 i := terrain i += v0 v0 := va save v0
+ v0 := v6 v0 += 7 v1 := v6 v2 := 7 v1 &= v2
+ if v1 == 0 then v0 += 8
+ v2 := v0 i := terrain i += v0 load v0 v5 := v0 v5 ^= vb
+ i := terrain i += v2 v0 := vb save v0
+ v0 := v6 v0 += 8 v2 := v0
+ i := terrain i += v0 load v0 v7 := v0 v7 ^= vc
+ i := terrain i += v2 v0 := vc save v0
+ v0 := v6 v0 += 9
+ if v1 == 7 then v0 += 248
+ v2 := v0 i := terrain i += v0 load v0 v3 := v0 v3 ^= vd
+ i := terrain i += v2 v0 := vd save v0
+ # One 8x2 XOR sprite shows all changes in the source/current lower byte.
+ # Only diagonal spills into neighboring bytes need extra sprites. Merge a
+ # lone cross-byte fall, or draw a two-spill pair directly, so this never
+ # requires more draw calls than the old per-grain renderer (also at seams).
+ v0 := v5 v1 := v4 v2 := v7
+ v4 := v6 v5 := 7 v4 &= v5 shl v4 shl v4 shl v4
+ if v1 == 128 begin
+  if v0 != 0 begin
+   if v4 != 0 begin v1 := 64 v2 := 128 v0 := 0 v4 += 255 end
+  end
+ end
+ if v1 == 1 begin
+  if v3 != 0 begin
+   if v4 != 56 begin v1 := 2 v2 := 1 v3 := 0 v4 += 1 end
+  end
+ end
+ if v1 == 129 begin
+  if v0 != 0 begin
+   if v3 != 0 begin
+    if v4 != 0 begin
+     if v4 != 56 begin
+      v4 += 255 i := fall-left sprite v4 v9 2
+      v4 += 8 i := fall-right sprite v4 v9 2
+      jump collapse-chunk-done
+     end
+    end
+   end
+  end
+ end
+ i := collapse-pixels save v3
+ i := collapse-pair sprite v4 v9 2
+ v9 += 1
+ if v0 != 0 begin
+  v4 += 248 v5 := XM v4 &= v5
+  i := collapse-pixels sprite v4 v9 1
+  v4 += 8 v4 &= v5
+ end
+ if v3 != 0 begin
+  v4 += 8 v5 := XM v4 &= v5
+  i := collapse-right sprite v4 v9 1
+ end
+ v9 += 255
+: collapse-chunk-done
+ v0 := v8 put column
+ v0 := ve put remaining
+ if v0 != 0 then return
+ jump collapse-next-row
+
+# Destination occupancy from cached bytes; cone math is needed only if empty.
+# Returns free=1/blocked=0, preserving v2 as the destination mask on success.
+: collapse-free
+ v2 := v7 v1 := vc
+ if v3 == 1 begin
+  shr v2
+  if v2 == 0 begin v2 := 128 v1 := vd end
+ end
+ if v3 == 255 begin
+  shl v2
+  if v2 == 0 begin v2 := 1 v1 := vb end
+ end
+ v1 &= v2
+ if v1 != 0 begin v0 := 0 return end
+ v1 := v8 v1 += v3 v0 := XM v1 &= v0
+ v1 -= v4 v1 &= v0
+ if v1 > { WIDTH / 2 } begin v0 := WIDTH v0 -= v1 v1 := v0 end
+ if v1 > v5 begin v0 := 0 return end
+ v0 := 1 return
+
+#else
 # Poll input once per bounded group, instead of once per collapse cell.
 # Eight calls bound input latency without scanning the entire field.
 # ve is free while workers are frozen; the next worker loads cursor afresh.
@@ -687,6 +874,8 @@
  get column v0 += v7 v1 := XM v0 &= v1 put column
  get remaining v0 -= v7 put remaining
  if v0 != 0 then return
+#endif
+: collapse-next-row
  get row
  if v0 != 0 begin v0 += 255 put row prepare-row return end
  get changed
@@ -809,6 +998,12 @@
 : ants
 :org { ants + ( MAXANTS * 4 ) }
 : ants-end
+#if chip8
+# Initialized before each buffered draw; separate from records and terrain.
+: collapse-pixels 0
+: collapse-pair 0 0
+: collapse-right 0
+#endif
 #if hi
 # The tail sprite reads its last eight zero bytes from the prepared sky row.
 # These constants are used only after preparation, never during simulation.

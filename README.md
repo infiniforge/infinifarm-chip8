@@ -42,4 +42,14 @@ The 128×64 version increases capacity to 32 workers and uses a 1,024-byte packe
 
 Ants now draw only changed body pixels; falling grains use one two-row sprite except at horizontal wrap seams. SUPER-CHIP terrain access selects a page directly, and collapse steps run in bounded batches between input polls. Both targets retain original CHIP-8 memory-access compatibility.
 
-Against milestone `9e02b05`, the fixed 5,000-cycle benchmark uses about 6% fewer CHIP-8 processing instructions and 11% fewer SUPER-CHIP instructions, with 63% and 76% fewer sprite calls. Large-collapse sprite calls are halved. Both ROMs still fit in 4 KiB. See [the measured results and reproduction commands](docs/optimization.md).
+Against milestone `9e02b05`, the fixed 5,000-cycle benchmark uses about 44% fewer CHIP-8 processing instructions and 11% fewer SUPER-CHIP instructions, with 77% and 76% fewer sprite calls. Large-collapse sprite calls fall by 87% on CHIP-8 and 50% on SUPER-CHIP. Both ROMs still fit in 4 KiB. See [the measured results and reproduction commands](docs/optimization.md).
+
+
+## Faster original CHIP-8 collapses
+
+The 64×32 build caches packed terrain bytes, skips blocked source bits and
+combines neighboring grain changes into 8×2 sprites. Gravity, cone boundaries,
+scan order and random choices are preserved. In JAXE at 50,000 instructions/second,
+a room cave-in dropped from 2.88 to 0.82 emulated seconds; a large collapse dropped
+from 27.75 to 9.32. SUPER-CHIP's ROM is unchanged by this optimization.
+See [collapse measurements and verification](docs/collapse.md).

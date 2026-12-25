@@ -6,7 +6,7 @@
   "targets": {
     "chip8": {
       "beforeROM": 2341,
-      "afterROM": 2600,
+      "afterROM": 3172,
       "identicalLogicalStates": true,
       "results": [
         {
@@ -30,20 +30,20 @@
         {
           "name": "5000 colony cycles",
           "beforeInstructions": 9581672,
-          "afterInstructions": 9045540,
-          "instructionReductionPercent": 5.6,
+          "afterInstructions": 5331473,
+          "instructionReductionPercent": 44.36,
           "beforeDraws": 46004,
-          "afterDraws": 16999,
-          "drawReductionPercent": 63.05
+          "afterDraws": 10377,
+          "drawReductionPercent": 77.44
         },
         {
           "name": "large fixed collapse",
           "beforeInstructions": 1516976,
-          "afterInstructions": 1382331,
-          "instructionReductionPercent": 8.88,
+          "afterInstructions": 458562,
+          "instructionReductionPercent": 69.77,
           "beforeDraws": 5300,
-          "afterDraws": 2650,
-          "drawReductionPercent": 50
+          "afterDraws": 685,
+          "drawReductionPercent": 87.08
         }
       ]
     },

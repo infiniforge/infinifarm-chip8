@@ -20,7 +20,8 @@ the overwritten splash bitmap.
 
 The build checks exact terrain and ant allocation sizes, the scalar clear range,
 the skipped timing marker, immutable startup routine placement and the 4 KiB
-limit. Emulator tests reject reentry into cold startup after simulation starts.
+limit. CHIP-8 also has a separate four-byte collapse drawing buffer immediately
+after the ant records, initialized before each use; the build checks its bounds. Emulator tests reject reentry into cold startup after simulation starts.
 Explicitly parenthesized allocation expressions avoid Octo's right-to-left
 arithmetic changing the intended terrain size.
 

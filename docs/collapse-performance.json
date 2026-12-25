@@ -1,0 +1,98 @@
+{
+  "baselineCommit": "6cfdd78",
+  "target": "chip8",
+  "chunkCases": 33632,
+  "completeCollapses": 72,
+  "rom": 3172,
+  "results": [
+    {
+      "name": "large random cone",
+      "before": {
+        "instructions": 1378009,
+        "draws": 2651,
+        "iterations": 1197
+      },
+      "after": {
+        "instructions": 458688,
+        "draws": 695,
+        "iterations": 1395
+      },
+      "instructionReductionPercent": 66.71,
+      "drawReductionPercent": 73.78
+    },
+    {
+      "name": "room cave-in",
+      "before": {
+        "instructions": 142925,
+        "draws": 97,
+        "iterations": 199
+      },
+      "after": {
+        "instructions": 39697,
+        "draws": 45,
+        "iterations": 266
+      },
+      "instructionReductionPercent": 72.23,
+      "drawReductionPercent": 53.61
+    },
+    {
+      "name": "broad cavity",
+      "before": {
+        "instructions": 455942,
+        "draws": 476,
+        "iterations": 617
+      },
+      "after": {
+        "instructions": 129988,
+        "draws": 140,
+        "iterations": 749
+      },
+      "instructionReductionPercent": 71.49,
+      "drawReductionPercent": 70.59
+    },
+    {
+      "name": "full-top sparse fallback",
+      "before": {
+        "instructions": 494123,
+        "draws": 462,
+        "iterations": 320
+      },
+      "after": {
+        "instructions": 141138,
+        "draws": 146,
+        "iterations": 374
+      },
+      "instructionReductionPercent": 71.44,
+      "drawReductionPercent": 68.4
+    }
+  ],
+  "native": {
+    "ips": 50000,
+    "results": [
+      {
+        "name": "large random cone",
+        "beforeSeconds": 27.75,
+        "afterSeconds": 9.316666666666666,
+        "speedup": 2.98
+      },
+      {
+        "name": "room cave-in",
+        "beforeSeconds": 2.8833333333333333,
+        "afterSeconds": 0.8166666666666667,
+        "speedup": 3.53
+      },
+      {
+        "name": "broad cavity",
+        "beforeSeconds": 9.2,
+        "afterSeconds": 2.683333333333333,
+        "speedup": 3.43
+      },
+      {
+        "name": "full-top sparse fallback",
+        "beforeSeconds": 9.883333333333333,
+        "afterSeconds": 2.85,
+        "speedup": 3.47
+      }
+    ]
+  }
+}

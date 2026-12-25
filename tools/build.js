@@ -41,6 +41,7 @@ function build(target){
  if(end!==c.dict['memory-end'])throw Error('ROM extent must match declared memory');
  if(c.dict['cold-splash-end']>c.dict.point||c.dict['cold-clock-end']>c.dict.point)throw Error('Startup code must be immutable');
  if(c.dict['ants-end']-c.dict.ants!==cfg.MAXANTS*4)throw Error('Ant record allocation mismatch');
+ if(target==='chip8'&&(c.dict['collapse-pixels']!==c.dict['ants-end']||c.dict.terrain-c.dict['collapse-pixels']!==4))throw Error('Collapse scratch must be separate from records and terrain');
  if(c.dict['memory-end']-c.dict.terrain!==cfg.TERRAIN_BYTES)throw Error('Terrain allocation mismatch');
  if(c.dict.ants-c.dict['clear-globals']!==cfg.CLEAR_SIZE)throw Error('Scalar clear length mismatch');
  if(end>4096 && target!=='xo')throw Error(`${target} needs ${end-4096} bytes beyond 4 KiB`);
