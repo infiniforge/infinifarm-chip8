@@ -125,3 +125,15 @@ whole farm is presented in one native color sprite plus ant overlays. At the
 50 Hz / 500,000-instruction profile the farm is ready around 5.72 seconds; at
 250,000 it is about 11.36 seconds, with no fresh wait after preparation. The
 older three target binaries remain unchanged. See [Mega verification](megachip.md).
+
+
+## Current InfiniPlay build verification
+
+The full Android/native build and packaged APK checks have now passed. InfiniPlay
+provides a separate Cadmium Mega profile and a pause-menu logarithmic speed
+control for all four profiles, with per-game/core preferences and restore default.
+JAXE timers remain 60 Hz; Mega timers/PCM use their independent 50 Hz clock.
+The earlier build limitations above record historical attempts. See
+[the build-16 manifest](../releases/b16.json) for the source revisions and native
+verification scope; device appearance, audible sound and UI acceptance remain
+separate from a successful build or installer dispatch.

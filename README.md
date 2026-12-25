@@ -2,6 +2,10 @@
 
 A living ant colony ported from [InfiniFarm VMU](https://github.com/infiniforge/infinifarm-vmu), using one shared Octo assembly simulation.
 
+## Downloads
+
+[Build 16 release](https://github.com/infiniforge/infinifarm-chip8/releases/tag/b16) includes all four numbered ROMs, checksums and a target manifest.
+
 ## Build
 
 Requires Node.js (18+) and a POSIX shell. The Octo compiler is vendored, so builds need no package downloads. In Termux: `pkg install nodejs git`.
@@ -104,8 +108,8 @@ It uses the tested 2× pixel-scaler approach and the shared simulation. Spawn an
 despawn play short rising/falling PCM cues adapted from the VMU; F mutes them.
 The original three ROMs are unchanged.
 
-**InfiniPlay's current JAXE core cannot run Mega-Chip.** Use Cadmium's Mega preset
-or the self-contained local preview above. Mega loads its RGB palette through
+Use InfiniPlay's **Cadmium · Mega-Chip** profile (introduced in [commit f1cc52f](https://github.com/infiniforge/infiniplay/commit/f1cc52fe80c5967476109e83f5bc47dbe809b48e)), Cadmium's generic Mega preset,
+or the self-contained local preview above. InfiniPlay's JAXE profiles cannot run Mega-Chip. Mega loads its RGB palette through
 ROM instructions. Its recommended profile is 500,000 instructions/second with
 50 Hz timers; the field appears at about 5.72 emulated seconds including splash.
 

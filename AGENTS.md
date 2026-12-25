@@ -292,3 +292,14 @@ is 50 Hz and a recommended configurable ceiling of 500,000 instructions/second
 RS-M8001 outer-loop tick counts. Test color pixels, PCM payloads, mute, full record
 capacity, page bounds, trapped excavation, collapses and long-term growth/aging.
 See `docs/megachip.md` for current memory layout, evidence and limitations.
+
+
+### Build 16 publication
+
+`releases/b16.json` and `releases/b16.sha256` record the four immutable release
+artifacts. Publish the existing current build without advancing its number.
+InfiniPlay now has a separate Cadmium Mega frontend and a logarithmic speed
+control for all four profiles; JAXE itself still has no Mega instructions.
+The new frontend supplies a full-period random source, and native tests verify
+natural population growth/aging and PCM over 15 emulated minutes. Keep native
+checks distinct from on-device acceptance.

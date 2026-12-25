@@ -1,0 +1,105 @@
+{
+  "build": 16,
+  "tag": "b16",
+  "simulationRevision": "3804635e5452ba9804529a3f04551c44cad6e168",
+  "assets": [
+    {
+      "target": "chip8",
+      "filename": "infinifarm-b16.ch8",
+      "bytes": 3172,
+      "sha256": "4c111c3da540dc4eee43557d0e6dd0431c0c715da1d21288f3ddeb86473fc541",
+      "logicalResolution": [
+        64,
+        32
+      ],
+      "displayResolution": [
+        64,
+        32
+      ],
+      "maximumWorkers": 16
+    },
+    {
+      "target": "schip",
+      "filename": "infinifarm-b16.schip.ch8",
+      "bytes": 3223,
+      "sha256": "31218f6cef981289df5b89ef3326520ede427919625e99b0a47dd36ef8944965",
+      "logicalResolution": [
+        64,
+        32
+      ],
+      "displayResolution": [
+        128,
+        64
+      ],
+      "maximumWorkers": 32
+    },
+    {
+      "target": "xo",
+      "filename": "infinifarm-b16.xo.ch8",
+      "bytes": 4414,
+      "sha256": "794746e9647a461313447067a0155700ac85bdb426649b9c3163673ad58d3a62",
+      "logicalResolution": [
+        64,
+        32
+      ],
+      "displayResolution": [
+        128,
+        64
+      ],
+      "maximumWorkers": 48
+    },
+    {
+      "target": "megachip",
+      "filename": "infinifarm-b16.megachip.ch8",
+      "bytes": 65024,
+      "sha256": "f084849eff2b4050d8f3a7720de98929c9c0b05767907555d276cd8260bcb24e",
+      "logicalResolution": [
+        128,
+        96
+      ],
+      "displayResolution": [
+        256,
+        192
+      ],
+      "maximumWorkers": 63
+    }
+  ],
+  "emulator": {
+    "repository": "https://github.com/infiniforge/infiniplay",
+    "featureRevision": "f1cc52fe80c5967476109e83f5bc47dbe809b48e",
+    "buildInputRevision": "19a65014ab9abce2293c4c11d2019498ddcd66f2",
+    "nativeVersion": "77fe529-adapter2",
+    "logarithmicInstructionsPerSecond": [
+      60,
+      500000
+    ]
+  },
+  "megaNativeVerification": {
+    "romSha256": "f084849eff2b4050d8f3a7720de98929c9c0b05767907555d276cd8260bcb24e",
+    "seed": 731,
+    "frames": 45004,
+    "emulatedSeconds": 900.08,
+    "instructionCeiling": 500000,
+    "soil": 8417,
+    "populations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "observedIncreases": 24,
+    "observedDecreases": 21,
+    "colors": 45,
+    "distinctSampledFrames": 895,
+    "nonzeroPcmBatches": 704,
+    "shutdown": false
+  },
+  "limitations": [
+    "New InfiniPlay device appearance, audible sound and UI interaction still require confirmation.",
+    "Mega uses the approved 2x pixel scaler, without terrain smoothing.",
+    "Bare RS-M8001 fixed-table randomness locks natural births at one worker; use generic Cadmium Mega, the local preview, or the new InfiniPlay full-period random source.",
+    "InfiniPlay Mega manual save states are unavailable."
+  ]
+}

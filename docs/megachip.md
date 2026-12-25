@@ -16,9 +16,10 @@ The canonical ROM is `infinifarm.megachip.ch8`; the build also writes an immutab
 compiler work offline in Termux. Standard Mega native-opcode macros extend the
 same assembly source; no separate simulation implementation is used.
 
-**InfiniPlay's current JAXE core does not support Mega-Chip.** Opening the ROM in
-that core cannot provide a valid Mega test. Use a Mega-capable emulator such as
-Cadmium, explicitly selecting the variant for this `.ch8` file:
+InfiniPlay's **Cadmium · Mega-Chip** profile provides Mega color and PCM, with the
+new logarithmic instruction-rate control in the pause menu. It was introduced
+in [commit f1cc52f](https://github.com/infiniforge/infiniplay/commit/f1cc52fe80c5967476109e83f5bc47dbe809b48e). Its JAXE profiles do not support Mega.
+Cadmium's generic Mega preset is another option; select it explicitly:
 
     cadmium --preset megachip --frame-rate 50 --instructions-per-frame 10000 infinifarm.megachip.ch8
 
@@ -151,9 +152,9 @@ dispatch alone are not treated as simulation validation.
 A native negative compatibility probe is available as
 `python3 tests/jaxe-mega-probe.py /absolute/path/to/libjaxe.so`: the tested
 InfiniPlay JAXE produced only black at 128×64 after 120 frames of this ROM.
-Adding a palette to JAXE cannot supply Mega CPU/video instructions. A separate
-Cadmium-backed InfiniPlay profile is being integrated in the app repository;
-the existing installed JAXE-only build still requires a compatible emulator or
+Adding a palette to JAXE cannot supply Mega CPU/video instructions. The separate
+Cadmium-backed InfiniPlay profile is implemented and passed native/packaged APK
+checks. Older installed JAXE-only builds still require an app update or
 the numbered HTML preview.
 
 The recommended 500,000-instruction rate is a configurable execution ceiling,
@@ -172,3 +173,8 @@ Use Cadmium's generic `megachip` preset or the local preview for unattended
 colonies. The new InfiniPlay frontend supplies standard CxNN random-byte-and-mask
 semantics from a full-period source instead of that historical table, without
 modifying these ROMs or upstream source files.
+
+The build-16 [release manifest](../releases/b16.json) records exact hashes for all
+four variants and the new InfiniPlay native run: 900.08 emulated seconds,
+population 1–6, 24 observed increases, 21 decreases and 704 nonzero PCM batches.
+These are native-core results, not Android Activity screenshots or speaker tests.
