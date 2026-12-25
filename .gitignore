@@ -1,2 +1,6 @@
 build/
 __pycache__/
+
+# Immutable numbered launches; canonical ROMs remain tracked.
+infinifarm-b*.ch8
+BUILD_NUMBER.tmp

@@ -7,7 +7,15 @@ A living ant colony ported from [InfiniFarm VMU](https://github.com/infiniforge/
 Requires Node.js (18+) and a POSIX shell. The Octo compiler is vendored, so builds need no package downloads. In Termux: `pkg install nodejs git`.
 
     ./build.sh all   # completed targets: chip8, schip and xo
-    xdg-open "$PWD/infinifarm.ch8"
+    xdg-open "$PWD/infinifarm-b$(cat BUILD_NUMBER).ch8"
+
+Each successful build advances `BUILD_NUMBER` once and prints immutable filenames
+such as `infinifarm-bN.ch8`, `infinifarm-bN.schip.ch8` and
+`infinifarm-bN.xo.ch8`. An `all` build shares one number across its three targets.
+Open the numbered ROM to avoid suspected same-name emulator caching. Existing
+numbered ROMs are never overwritten, and failed compilation does not advance the
+counter. Canonical filenames remain available for tests and packaging.
+`build/latest.json` records the most recent build's numbered paths.
 
 Cold launches display the InfiniFarm splash while preparing the farm. Simulation
 starts once preparation and the five-second minimum are both complete. Initial
@@ -32,7 +40,7 @@ SUPER-CHIP and XO-CHIP are functional below. Mega-Chip remains pending.
 ## SUPER-CHIP milestone
 
     ./build.sh schip
-    xdg-open "$PWD/infinifarm.schip.ch8"
+    xdg-open "$PWD/infinifarm-b$(cat BUILD_NUMBER).schip.ch8"
     node tests/phase1.js schip
     node tests/endurance.js schip
 
@@ -57,7 +65,7 @@ See [collapse measurements and verification](docs/collapse.md).
 ## XO-CHIP milestone
 
     ./build.sh xo
-    xdg-open "$PWD/infinifarm.xo.ch8"
+    xdg-open "$PWD/infinifarm-b$(cat BUILD_NUMBER).xo.ch8"
     node tests/xo.js
     node tests/endurance.js xo 100000
 
@@ -73,7 +81,7 @@ light gray and ants white. [XO palette presets](config/xo-octo.json) give the
 same shades in configurable emulators. Builds also generate a local preview
 of the actual ROM at `build/infinifarm.xo.html`:
 
-    xdg-open "$PWD/build/infinifarm.xo.html"
+    xdg-open "$PWD/build/infinifarm-b$(cat BUILD_NUMBER).xo.html"
 
 See [XO architecture, controls, memory, compatibility and verification](docs/xo.md).
 Automated tests cover exact colors, full capacity, long unattended simulation,

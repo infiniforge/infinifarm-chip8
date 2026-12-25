@@ -240,3 +240,14 @@ tunnels, solid light-gray soil and white ants. Match JAXE's existing Default the
 using indices 0 (sky), 1 (ants), 2 (soil), 3 (tunnels). Octo/C-Octo presets and the
 local preview must agree. Keep simulation and the two monochrome ROMs unchanged.
 The original Mega-Chip color/meshing requirements remain pending.
+
+
+### Numbered build artifacts
+
+Every successful build invocation advances `BUILD_NUMBER` once. All selected
+targets share that number and emit immutable `infinifarm-bN[.schip|.xo].ch8`
+filenames alongside canonical ROMs used by existing tests. Always launch the
+numbered artifact; `build/latest.json` records its path. Never overwrite previous
+numbered ROMs. Numbering must not change ROM bytes or consume a number on failed
+compilation. XO previews also have a numbered filename. Suspected same-name ROM
+caching is recorded in InfiniPlay's roadmap; do not implement its fix here.

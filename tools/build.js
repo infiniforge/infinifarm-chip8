@@ -58,15 +58,36 @@ function build(target){
  if(end>4096 && target!=='xo')throw Error(`${target} needs ${end-4096} bytes beyond 4 KiB`);
  if(end>65536)throw Error('XO memory overflow');
  if(target==='xo'){const maps=['terrain','ant-mask','delta-plane1','delta-plane2','base-plane1','base-plane2','startup-tiles'];for(let j=0;j<maps.length-1;j++)if(c.dict[maps[j+1]]-c.dict[maps[j]]!==cfg.TERRAIN_BYTES)throw Error('XO map overlap: '+maps[j]);if(end-c.dict['startup-tiles']!==cfg.TERRAIN_BYTES*2)throw Error('XO tile allocation mismatch');if(c.dict['xo-state-end']!==c.dict.main)throw Error('XO scalar block mismatch');}
- fs.mkdirSync(path.join(root,'build'),{recursive:true});
- fs.writeFileSync(path.join(root,'build',target+'.8o'),text);
- fs.writeFileSync(path.join(root,names[target]),Buffer.from(c.rom));
- const map={target,...cfg,rom:c.rom.length,end,labels:c.dict};
- fs.writeFileSync(path.join(root,'build',target+'.json'),JSON.stringify(map,null,2));
- if(target==='xo')require('./preview').build();
- console.log(`${target}: ${c.rom.length} ROM bytes, end 0x${end.toString(16)}, terrain ${cfg.WIDTH*cfg.HEIGHT/8} bytes`);
+ return {target,cfg,text,rom:Buffer.from(c.rom),map:{target,...cfg,rom:c.rom.length,end,labels:c.dict}};
 }
+
 const requested=process.argv[2]||'all';
 const ready=['chip8','schip','xo'];
 if(requested!=='all'&&!ready.includes(requested))throw Error('Target '+requested+' is not ready; Mega-Chip remains pending.');
-for(const t of requested==='all'?ready:[requested])build(t);
+
+// One monotonically increasing number per successful invocation, shared by all
+// selected targets. Keep canonical ROMs for tests; launch the immutable bN copy.
+const numberPath=path.join(root,'BUILD_NUMBER');
+const previous=fs.existsSync(numberPath)?fs.readFileSync(numberPath,'utf8').trim():'0';
+if(!/^\d+$/.test(previous)||!Number.isSafeInteger(Number(previous))||!Number.isSafeInteger(Number(previous)+1))throw Error('Invalid build number in BUILD_NUMBER: '+previous);
+const buildNumber=Number(previous)+1;
+const selected=requested==='all'?ready:[requested];
+const numberedName=target=>names[target].replace('infinifarm','infinifarm-b'+buildNumber);
+for(const target of selected)if(fs.existsSync(path.join(root,numberedName(target))))throw Error('Refusing to overwrite existing ROM: '+numberedName(target));
+// Compile and validate every selected target before publishing any output.
+const artifacts=selected.map(build);
+fs.mkdirSync(path.join(root,'build'),{recursive:true});
+for(const artifact of artifacts){
+ const {target,text,rom,map}=artifact;
+ map.buildNumber=buildNumber;map.filename=numberedName(target);
+ fs.writeFileSync(path.join(root,numberedName(target)),rom,{flag:'wx'});
+ fs.writeFileSync(path.join(root,names[target]),rom);
+ fs.writeFileSync(path.join(root,'build',target+'.8o'),text);
+ fs.writeFileSync(path.join(root,'build',target+'.json'),JSON.stringify(map,null,2));
+}
+if(selected.includes('xo'))require('./preview').build();
+fs.writeFileSync(numberPath+'.tmp',buildNumber+'\n');
+fs.renameSync(numberPath+'.tmp',numberPath);
+const latest={buildNumber,targets:Object.fromEntries(artifacts.map(({target,map})=>[target,{rom:map.filename,...(target==='xo'?{preview:'build/infinifarm-b'+buildNumber+'.xo.html'}:{})}]))};
+fs.writeFileSync(path.join(root,'build/latest.json'),JSON.stringify(latest,null,2)+'\n');
+for(const {target,map}of artifacts)console.log(`Built ${map.filename}: ${map.rom} ROM bytes, end 0x${map.end.toString(16)}, terrain ${map.TERRAIN_BYTES} bytes`);

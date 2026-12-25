@@ -8,7 +8,7 @@ randomness or change terrain rules. Mega-Chip remains the next phase.
 ## Build and run
 
     ./build.sh xo
-    xdg-open "$PWD/infinifarm.xo.ch8"
+    xdg-open "$PWD/infinifarm-b$(cat BUILD_NUMBER).xo.ch8"
 
 `./build.sh all` builds the original CHIP-8, SUPER-CHIP and XO-CHIP ROMs offline
 with the vendored Octo compiler. Node.js 18+ and a POSIX shell work in Termux.
@@ -47,10 +47,11 @@ Default. Apply [Octo options](../config/xo-octo.json) or the
 [C-Octo preset](../config/xo-c-octo.rc) in configurable emulators. The Octo fields
 are `backgroundColor`, `fillColor`, `fillColor2` and `blendColor`, respectively.
 
-Each XO build also produces a self-contained `build/infinifarm.xo.html`, embedding
+Each XO build also produces a numbered preview `build/infinifarm-bN.xo.html`
+and the canonical `build/infinifarm.xo.html`, embedding
 the actual ROM and the vendored Octo emulator, with the exact palette:
 
-    xdg-open "$PWD/build/infinifarm.xo.html"
+    xdg-open "$PWD/build/infinifarm-b$(cat BUILD_NUMBER).xo.html"
 
 It runs locally without downloads at 50,000 instructions/second with 60 Hz timers.
 The sound button unlocks browser audio and sends the ROM's F key; waveform and
