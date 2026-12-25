@@ -1,0 +1,178 @@
+{
+  "build": 19,
+  "behavior": {
+    "targetMinimum": "max(0, ground-level - 2)",
+    "targetDepthSpacing": {
+      "chip8": 2,
+      "schip": 2,
+      "xo": 2,
+      "megachip": 6
+    },
+    "collapseTrigger": "deposited Y <= current ground-level",
+    "belowGroundDeposit": "conserve soil, keep reference, do not queue collapse"
+  },
+  "targets": {
+    "chip8": {
+      "filename": "infinifarm-b19.ch8",
+      "romBytes": 3429,
+      "sha256": "7836a06e41b5b63b8b29ed47b9aee9a4f19597e32b8b2dade6c7314bc3caa053",
+      "codeEnd": 3530,
+      "addressEnd": 3941
+    },
+    "schip": {
+      "filename": "infinifarm-b19.schip.ch8",
+      "romBytes": 3480,
+      "sha256": "9586933fc5feb1112ef7badb21e6c91a55ef3d6a491bc86fd1bab1065b562560",
+      "codeEnd": 3466,
+      "addressEnd": 3992
+    },
+    "xo": {
+      "filename": "infinifarm-b19.xo.ch8",
+      "romBytes": 4414,
+      "sha256": "bf4850d6cc0dd96eb67a80715f8488a9ae75eaba24c3e32b53f1ff89ff917e7f",
+      "codeEnd": 3888,
+      "addressEnd": 4926
+    },
+    "megachip": {
+      "filename": "infinifarm-b19.megachip.ch8",
+      "romBytes": 65024,
+      "sha256": "513af4264eb423ba0fcc37afcfcece04c08f785099e2cd600dfedac7036ef4d1",
+      "codeEnd": 4092,
+      "addressEnd": 65536
+    }
+  },
+  "targetTests": {
+    "packedTargetsPerGround": 255,
+    "groundCases": 8,
+    "casesPerQuirkProfile": 2040,
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "allFourArchitecturesPassed": true,
+    "postCollapseRefreshPassed": true
+  },
+  "surfaceTests": {
+    "allFourArchitecturesPassed": true,
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "boundaries": [
+      "above ground",
+      "equal to ground",
+      "below ground",
+      "bottom row"
+    ],
+    "soilConservation": true,
+    "existingRepeatedDepositAndWrappingTests": true
+  },
+  "simulationSuite": {
+    "targets": [
+      "chip8",
+      "schip",
+      "xo"
+    ],
+    "quirkProfiles": [
+      false,
+      true
+    ],
+    "collapseFixturesPerProfile": 25,
+    "passed": true
+  },
+  "megaRenderingAndSound": {
+    "splash": true,
+    "rgbTerrainAndPageSeams": true,
+    "spriteBoundaryCases": 64,
+    "pcmPitchesAndBirthDeathCues": true,
+    "muteAndReset": true
+  },
+  "endurance": [
+    {
+      "target": "chip8",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 23220,
+      "peak": 2,
+      "growth": 7,
+      "decline": 6,
+      "slides": 3401,
+      "soil": 1393,
+      "seconds": 11.565,
+      "maxStagnant": 0,
+      "instructions": 84671129,
+      "maxStack": 6,
+      "reads": 2939397,
+      "writes": 864963,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 1411.1854833333334,
+      "timerTicks": 84671
+    },
+    {
+      "target": "schip",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 18163,
+      "peak": 4,
+      "growth": 9,
+      "decline": 9,
+      "slides": 3367,
+      "soil": 1393,
+      "seconds": 11.456,
+      "maxStagnant": 0,
+      "instructions": 72119007,
+      "maxStack": 6,
+      "reads": 4109177,
+      "writes": 1731006,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 1201.98345,
+      "timerTicks": 72119
+    },
+    {
+      "target": "xo",
+      "seed": 731,
+      "iterations": 100000,
+      "colonyCycles": 16721,
+      "peak": 3,
+      "growth": 11,
+      "decline": 9,
+      "slides": 3174,
+      "soil": 1393,
+      "seconds": 15.661,
+      "maxStagnant": 0,
+      "instructions": 69605381,
+      "maxStack": 6,
+      "reads": 4655068,
+      "writes": 2085345,
+      "fastForwardedTicks": 0,
+      "emulatedSeconds": 1160.0896833333334,
+      "timerTicks": 69605
+    }
+  ],
+  "nativeMega": {
+    "core": "InfiniPlay Cadmium Mega adapter 2 (native arm64-v8a)",
+    "romSha256": "513af4264eb423ba0fcc37afcfcece04c08f785099e2cd600dfedac7036ef4d1",
+    "seed": 731,
+    "frames": 45000,
+    "emulatedSeconds": 900.0,
+    "instructionCeiling": 500000,
+    "soil": 8417,
+    "populations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "observedIncreases": 25,
+    "observedDecreases": 25,
+    "midOperationSamples": [],
+    "settlingFrames": 0,
+    "colors": 45,
+    "distinctSampledFrames": 894,
+    "nonzeroPcmBatches": 762,
+    "shutdown": false
+  }
+}

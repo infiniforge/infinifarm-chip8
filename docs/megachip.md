@@ -190,3 +190,10 @@ and adds the remaining row/column offset; framebuffer and asset locations are
 unchanged. Rendering checks cover the 15/16 and 79/80 row boundaries.
 The older verification report above describes its original milestone, not the
 new surface algorithm. Fresh build 17 evidence is in [surface verification](surface-verification.json).
+
+
+Build 19 also applies [dynamic ground-minus-two ant targets](surface.md) and
+suppresses a new local-collapse trigger for deposits below the current ground
+reference. Spawn/despawn PCM now share initialization code to keep the executable
+below `$1000`; samples, pitches, timing and mute behavior are unchanged. The
+build 17 verification report remains historical; see [build 19 results](targets-verification.json).

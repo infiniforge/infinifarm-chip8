@@ -319,3 +319,18 @@ surface grains downhill. Bound work between input polls, handle empty/bottom
 columns and horizontal wrapping, and conserve soil. Run `tests/surface.js` for
 all targets plus the simulation/rendering suites. The user explicitly requested
 opening the numbered Mega ROM with `xdg-open` when this change is complete.
+
+
+### Dynamic ant targets and below-ground deposits (build 19)
+
+Ants' tunnel/room target depth begins at `max(0, ground-level - 2)` rather than
+initial GROUND, preserving the existing depth spacing and bottom clamp. This
+uses the same settled focused-column reference described above. Recompute target
+coordinates from packed records on every update so existing targets follow it.
+The user clarified this applies to ants' tunnels and rooms, not a pile-height cap.
+If a deposited pixel lands strictly below the current ground-level reference
+(larger Y), transfer the soil normally but do not trigger a collapse or replace
+that reference. Equal-height or higher landings still trigger local settling.
+Keep downhill continuation of an already active surface collapse intact.
+Verify both boundaries with `tests/surface.js` and dynamic targets with
+`tests/targets.js` on all four architectures.

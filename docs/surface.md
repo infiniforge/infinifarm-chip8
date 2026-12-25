@@ -6,7 +6,12 @@ first solid cell; an empty column returns HEIGHT and accepts a bottom-row grain.
 The original GROUND constant remains the initial fill/rendering horizon.
 `ground-level` is the current focused column's terrain height, not a global mean.
 
-After deposition, workers pause and the existing cached-byte collapse kernel
+From build 19, only a deposited pixel at or above the current ground-level
+reference triggers this pass. A pixel strictly below it (larger Y) is deposited
+normally without changing that reference or starting collapse. This guard applies
+to a new deposition; an active surface collapse can still continue downhill.
+
+For a qualifying deposition, workers pause and the existing cached-byte collapse kernel
 runs locally at that x-coordinate. Its exclusive floor is two rows below the new
 grain, clipped at HEIGHT. This is necessary because the fixed cone narrows
 downward: a one-row depth would exclude diagonal destinations. Local sweeps stop
@@ -50,3 +55,28 @@ the harness allows it to finish before asserting conservation. No core shutdown
 occurred. These are actual native-core checks, not confirmation of Android UI
 rendering or speaker quality. [Machine-readable evidence](surface-verification.json)
 records the tested ROM hashes.
+
+
+## Dynamic worker targets — build 19
+
+The shallowest tunnel/room target is now `max(0, ground-level - 2)`. The packed
+record's depth nibble retains its two-cell spacing on the 32-row targets and
+six-cell spacing on Mega; targets are clamped to the last logical row. Targets
+are decoded on each update, so existing workers follow the refreshed reference.
+Room dimensions and movement rules are unchanged. This uses the shared focused
+column reference, not a separate height measurement at each target X coordinate.
+
+`node tests/targets.js TARGET` checks all 255 valid packed target values at eight
+ground heights for each quirk profile (2,040 cases per profile), horizontal
+wrapping, register preservation and target refresh after an actual collapse.
+The surface suite checks landings above, exactly at and below ground level,
+including the bottom row, preserving soil and the reference when gravity skips.
+Build 19 verification is recorded separately in [targets-verification.json](targets-verification.json);
+the build 17 report above remains historical.
+
+
+Build 19 native Mega validation completed 45,000 frames (15 simulated minutes)
+with 8,417 soil cells conserved, 25 population increases and 25 decreases,
+1–7 workers, 45 colors, nonzero PCM and no core shutdown. CHIP-8, SUPER-CHIP
+and XO each pass 100,000-iteration endurance runs and both quirk profiles of
+the 25-collapse simulation suite. These checks do not replace device viewing.

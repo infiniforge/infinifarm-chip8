@@ -558,7 +558,6 @@
  jump dig-failed
 : drop-found
  ground-at
- v0 := v9 put ground-level
 : drop-land
  v9 += 255
  v0 := ve put dig-offset
@@ -571,7 +570,8 @@
   if v9 == v7 then jump dig-failed
  end
  flip
- surface-trigger
+ get ground-level
+ if v9 <= v0 then surface-trigger
  v8 := v6 v9 := v7
  flip
 #if xo
@@ -619,7 +619,7 @@
   vd := random 255
   if vd == 255 then vd := 0
  end
- # Shortest wrapped target dx and clamped target dy.
+ # Shortest wrapped target dx; depth begins two cells above settled ground.
 : target-delta
  v6 := vd
  shr v6 shr v6 shr v6 shr v6
@@ -642,7 +642,10 @@
 #if mega
  v7 += v1
 #endif
- v7 += GROUND
+ get ground-level
+ if v0 < 2 then v0 := 2
+ v0 += 254
+ v7 += v0
  if v7 >= HEIGHT then v7 := HIGHEST
  v7 -= vb
 : target-delta-end
@@ -1172,7 +1175,7 @@
  v0 := v9 put ground-level
  v0 := v8 put center
  v0 := v9 v0 += 2
- if v0 > HEIGHT then v0 := HEIGHT
+ if v0 == { HEIGHT + 1 } then v0 := HEIGHT
  put floor
  v0 := 1 put surface-active
  v0 := 0 put changed
@@ -1431,15 +1434,17 @@
  again
  clear return
 : mega-spawn
- get muted
- if v0 != 0 then return
- v0 := 15 put sound-left v0 := delay put sound-delay
- idx mega-spawn-pcm native 0x601 return
+ v3 := 0
+ jump mega-population-sound
 : mega-despawn
+ v3 := 1
+: mega-population-sound
  get muted
  if v0 != 0 then return
  v0 := 15 put sound-left v0 := delay put sound-delay
- idx mega-despawn-pcm native 0x601 return
+ idx mega-spawn-pcm
+ if v3 != 0 begin idx mega-despawn-pcm end
+ native 0x601 return
 # Stop legacy Mega PCM players explicitly after about 15 timer ticks. Pausing
 # also stops a voice, since some older cores ignore the one-shot flag.
 : mega-sound-clock

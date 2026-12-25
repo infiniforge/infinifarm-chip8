@@ -17,8 +17,10 @@ The tree contains one LC8670 assembly program, build counter/script, README/stat
 
 New surface deposits now trigger local gravity and downhill continuation using
 the same collapse kernel. After any collapse, the focused column's actual ground
-height is recomputed from terrain. This is an intentional user-requested change
-to the VMU rules above; it does not alter the VMU repository. See
+height is recomputed from terrain. Build 19 moves ant tunnel/room targets to
+that height minus two (clamped to zero) and skips the deposition-triggered
+collapse for pixels landing below that reference. These are intentional user-requested changes
+to the VMU rules above; they do not alter the VMU repository. See
 [surface settling](surface.md).
 
 ## Platform adaptations

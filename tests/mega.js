@@ -4,7 +4,7 @@ const m=machine('megachip',731,false,{fastTimers:true}),{e,cfg}=m;
 m.runTo('splash-visible');const splash=[...e.mega.front],shown=m.stats().emulatedSeconds;assert.equal(e.mega.presents,1);
 m.runTo('startup-ready');assert.deepStrictEqual([...e.mega.front],splash,'preparation changed splash');const ready=m.stats().emulatedSeconds;
 m.runTo('simulation-start');assert(m.stats().emulatedSeconds-shown>=5);if(ready-shown>=5.1)assert(m.stats().emulatedSeconds-ready<.01,'extra wait after preparation');m.runTo('iteration');checkDisplay(m);assert.equal(e.mega.palette[1],0x87ceebff);assert.equal(e.mega.palette[2],0x000000ff);assert.equal(e.mega.palette[4],0xe53935ff);assert((e.mega.palette[16]>>>24)>(e.mega.palette[51]>>>24),'soil must darken with depth');
-const oldPc=e.pc;for(let target=0;target<255;target++){e.v[10]=64;e.v[11]=48;e.v[13]=target;e.pc=cfg.labels['target-delta'];m.runTo('target-delta-end');assert.equal(e.v[7],(Math.min(95,30+(target&15)*6)-48)&255,'Mega target depth scaling');}e.pc=oldPc;
+const oldPc=e.pc;for(let target=0;target<255;target++){e.v[10]=64;e.v[11]=48;e.v[13]=target;e.pc=cfg.labels['target-delta'];m.runTo('target-delta-end');assert.equal(e.v[7],(Math.min(95,Math.max(0,m.get('ground-level')-2)+(target&15)*6)-48)&255,'Mega target depth scaling');}e.pc=oldPc;
 for(const[x,y]of [[0,0],[7,15],[8,16],[127,95],[127,79],[0,80]])for(let j=0;j<2;j++){e.v[8]=x;e.v[9]=y;m.call('flip');checkTerrain(m);m.call('mega-present');checkDisplay(m);}
 assert.equal(m.get('muted'),0);let expectedEvents=e.mega.pcmEvents.length;
 for(const[name,reloads]of [['mega-spawn',[0xc0,0xc8,0xd0]],['mega-despawn',[0xd8,0xd0,0xc8]]]){

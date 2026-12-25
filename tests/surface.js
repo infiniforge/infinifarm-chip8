@@ -30,7 +30,7 @@ for(const quirks of [false,true]){
  // Consecutive grains in one column form supported slopes, not vertical spires.
  let total=0;
  for(const x of [0,7,cfg.WIDTH-1]){
-  m.terrain((x,y)=>y>=cfg.GROUND);m.set('mode',0);
+  m.terrain((x,y)=>y>=cfg.GROUND);m.set('mode',0);m.set('ground-level',cfg.GROUND);
   for(let j=0;j<24;j++){
    total+=place(m,x,j);
    const h=heights(m);
@@ -41,12 +41,26 @@ for(const quirks of [false,true]){
   }
  }
  // Empty and bottom-only columns use an exclusive floor of HEIGHT safely.
- m.terrain((x,y)=>x===cfg.WIDTH/2&&y===cfg.HEIGHT-1);m.set('mode',0);total+=place(m,0);
+ m.terrain((x,y)=>x===cfg.WIDTH/2&&y===cfg.HEIGHT-1);m.set('mode',0);m.set('ground-level',cfg.HEIGHT);total+=place(m,0);
  assert(m.bit(0,cfg.HEIGHT-1));assert.equal(m.soil(),1);
- m.terrain((x,y)=>y===cfg.HEIGHT-1);m.set('mode',0);total+=place(m,0);
+ m.terrain((x,y)=>y===cfg.HEIGHT-1);m.set('mode',0);m.set('ground-level',cfg.HEIGHT-1);total+=place(m,0);
+ // A landing below the settled reference transfers soil without queuing gravity.
+ // Equal-height and higher landings still trigger it (strictly greater Y skips).
+ for(const landing of [cfg.GROUND-1,cfg.GROUND,cfg.GROUND+1,cfg.HEIGHT-1]){
+  m.terrain((x,y)=>y>=landing+1||(x===cfg.WIDTH/2&&y===cfg.HEIGHT-1));
+  m.set('ground-level',cfg.GROUND);m.set('mode',0);m.set('surface-active',0);
+  const sx=cfg.WIDTH/2,sy=cfg.HEIGHT-1;
+  [sx,sy,0,255].forEach((v,k)=>e.m[cfg.labels.ants+k]=v);m.set('population',4);
+  e.v[6]=sx;e.v[7]=sy;e.v[8]=0;e.v[14]=0;
+  const soil=m.soil();m.call('drop-found');assert.equal(e.v[0],1);assert.equal(m.soil(),soil);
+  assert(m.bit(0,landing),'soil must still be deposited');
+  assert.equal(m.get('mode'),landing>cfg.GROUND?0:1,'only below-ground landings skip collapse');
+  if(landing>cfg.GROUND){assert.equal(m.get('ground-level'),cfg.GROUND);assert.equal(m.get('surface-active'),0);}
+  else total+=settle(m);
+ }
  // A grain can continue into a lower valley rather than stopping at the first cone floor.
  const valley=x=>{const d=Math.min(x,cfg.WIDTH-x);return Math.min(cfg.HEIGHT-3,cfg.GROUND+Math.min(d,6));};
- m.terrain((x,y)=>y>=valley(x));m.set('mode',0);total+=place(m,0);
+ m.terrain((x,y)=>y>=valley(x));m.set('mode',0);m.set('ground-level',cfg.GROUND);total+=place(m,0);
  const h=heights(m);for(let col=0;col<cfg.WIDTH;col++)assert(Math.abs(h[col]-h[(col+1)%cfg.WIDTH])<=1);
  console.log(target,'quirks',quirks,'terrain-derived ground, ordinary-collapse refresh, 72 deposits/seams and downhill continuation passed', {settlementIterations:total,...m.stats()});
 }
