@@ -22,7 +22,7 @@ Cadmium, explicitly selecting the variant for this `.ch8` file:
 
     cadmium --preset megachip --frame-rate 50 --instructions-per-frame 10000 infinifarm.megachip.ch8
 
-The independently tested original-interpreter preset is also available:
+The original-interpreter preset is available for short RGB/PCM checks:
 
     cadmium --preset rs-megachip --no-vip-mode infinifarm.megachip.ch8
 
@@ -162,3 +162,13 @@ counts additional ticks and yields at CLS; its tick budget is not an instruction
 count. Native verification here drives the unchanged instruction engine with
 counted calls and checks actual RGB/PCM output. Cadmium's complete GUI/original
 outer-loop pacing has not been validated by that standalone harness.
+
+A longer native run exposed an RS-M8001-specific limitation: its fixed 256-byte
+random table correlates one-worker rejection sampling with the following birth
+roll. The accepted 00/03 bytes are followed by 11/BA, neither of which passes
+`&3 == 0`, so natural population growth stays locked at one ant. The 300-iteration
+native RGB/PCM smoke test does not validate long-term growth in that preset.
+Use Cadmium's generic `megachip` preset or the local preview for unattended
+colonies. The new InfiniPlay frontend supplies standard CxNN random-byte-and-mask
+semantics from a full-period source instead of that historical table, without
+modifying these ROMs or upstream source files.

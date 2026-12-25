@@ -283,7 +283,10 @@ PCM adapts the original VMU's ascending/descending Timer 1 patterns. Explicitly
 stop voices for legacy one-shot compatibility, including on pause/mute/reset.
 
 InfiniPlay's JAXE has no Mega support; do not claim a JAXE launch tests Mega.
-Use Cadmium Mega/RS-M8001 or the numbered local Mega HTML preview. Target timing
+Use Cadmium generic Mega or the numbered local Mega HTML preview. Bare
+RS-M8001 has a correlated 256-byte random table that locks natural births at one
+worker; its native harness verifies RGB/PCM/ISA smoke behavior, not long-term
+population growth. A frontend with a full-period CxNN source avoids this lock. Target timing
 is 50 Hz and a recommended configurable ceiling of 500,000 instructions/second
 (10,000 per frame). Do not equate this with one historical hardware clock or
 RS-M8001 outer-loop tick counts. Test color pixels, PCM payloads, mute, full record

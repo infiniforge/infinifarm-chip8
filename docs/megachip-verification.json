@@ -165,6 +165,7 @@
     "Device browser presentation, speaker volume and physical VMU sound fidelity remain user-verifiable.",
     "CPU smoothing is not implemented; pixel scaling follows the measured fallback.",
     "Current assembler layout uses the first 64 KiB, despite native 24-bit I opcodes.",
-    "Long simulation reports skip only intentional idle timer polling; active work and graphics execute."
+    "Long simulation reports skip only intentional idle timer polling; active work and graphics execute.",
+    "Bare RS-M8001 fixed-table RNG locks one-worker natural births; its short native RGB/PCM smoke test does not establish long-term population growth. Prefer generic Mega or a frontend with a full-period CxNN source."
   ]
 }
