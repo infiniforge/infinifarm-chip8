@@ -102,7 +102,7 @@ for target,filename in ([('xo','infinifarm.xo.ch8')] if args.xo else [('chip8','
                     tx=(x-dx[state&7])%cfg['WIDTH'];ty=y-dy[state&7]
                     assert 0<=ty<cfg['HEIGHT'];expected[ty*cfg['WIDTH']+tx]=1 if args.xo else expected[ty*cfg['WIDTH']+tx]^1
                     positions.add((x,y))
-                physical=expected if target!='chip8' else bytearray(expected[(y//2)*64+x//2] for y in range(64) for x in range(128))
+                physical=bytearray(expected[(y//2)*cfg['WIDTH']+x//2] for y in range(64) for x in range(128)) if cfg['WIDTH']==64 else expected
                 errors=sum(a!=b for a,b in zip(physical,frame_bits))
                 if errors<best_errors:
                     best_errors=errors;best_frame=frame

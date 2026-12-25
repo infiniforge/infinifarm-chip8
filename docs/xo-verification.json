@@ -1,39 +1,48 @@
 {
   "target": "xo",
-  "romBytes": 14124,
-  "romSha256": "3d298ef212b38dad0016d378ceed86a992f83260290d7992f288a671c6e6c475",
-  "logicalTerrainBytes": 1024,
+  "romBytes": 4414,
+  "romSha256": "794746e9647a461313447067a0155700ac85bdb426649b9c3163673ad58d3a62",
+  "logicalGrid": [
+    64,
+    32
+  ],
+  "display": [
+    128,
+    64
+  ],
+  "renderer": "pixel",
+  "logicalTerrainBytes": 256,
   "maxWorkers": 48,
-  "mutableProgramBytes": 6372,
-  "codeEnd": 3994,
-  "memoryEnd": 14636,
+  "mutableProgramBytes": 758,
+  "codeEnd": 3632,
+  "memoryEnd": 4926,
   "endurance": {
     "target": "xo",
     "seed": 731,
     "iterations": 100000,
-    "colonyCycles": 34216,
-    "peak": 3,
-    "growth": 17,
-    "decline": 16,
-    "slides": 7,
-    "soil": 5609,
-    "seconds": 23.27,
-    "maxStagnant": 1000,
-    "instructions": 151112404,
+    "colonyCycles": 25308,
+    "peak": 6,
+    "growth": 34,
+    "decline": 30,
+    "slides": 40,
+    "soil": 1393,
+    "seconds": 12.982,
+    "maxStagnant": 0,
+    "instructions": 103132928,
     "maxStack": 6,
-    "reads": 4953515,
-    "writes": 1622443,
-    "emulatedSeconds": 2518.5400666666665,
-    "timerTicks": 151112
+    "reads": 6742660,
+    "writes": 3154653,
+    "emulatedSeconds": 1718.8821333333333,
+    "timerTicks": 103132
   },
   "nativeJaxe": [
     {
       "target": "xo",
       "ips": 50000,
       "firstSplashSeconds": 0,
-      "logicalInitializationSeconds": 0.11666666666666667,
+      "logicalInitializationSeconds": 0.03333333333333333,
       "firstCompleteFarmSeconds": 5.033333333333333,
-      "visitedHeadPositions": 61,
+      "visitedHeadPositions": 66,
       "bestPixelErrors": 0,
       "completeFrameIndices": [
         0,
@@ -41,42 +50,42 @@
         2,
         3
       ],
-      "nonzeroAudioSamples": 965,
+      "nonzeroAudioSamples": 1262,
       "mutedNonzeroSamples": 0
     }
   ],
   "profile": {
-    "label": "phase3",
+    "label": "scaled-pixel",
     "results": [
       {
         "name": "4096 terrain reads",
-        "instructions": 134144,
-        "activeInstructions": 134144,
+        "instructions": 94208,
+        "activeInstructions": 94208,
         "draws": 0,
         "spriteBytes": 0
       },
       {
         "name": "2048 terrain flips",
-        "instructions": 632832,
-        "activeInstructions": 632832,
-        "draws": 2048,
-        "spriteBytes": 2048
+        "instructions": 213632,
+        "activeInstructions": 213632,
+        "draws": 4096,
+        "spriteBytes": 8192
       },
       {
         "name": "5000 colony cycles",
-        "instructions": 15001268,
-        "activeInstructions": 5254918,
-        "draws": 5299,
-        "iterations": 5000,
-        "soil": 5609,
-        "population": 1
+        "instructions": 16669534,
+        "activeInstructions": 5850996,
+        "draws": 16124,
+        "iterations": 9202,
+        "soil": 1393,
+        "population": 3
       },
       {
         "name": "large fixed collapse",
-        "instructions": 6365316,
-        "activeInstructions": 6365316,
-        "draws": 9477,
-        "spriteBytes": 9477
+        "instructions": 572723,
+        "activeInstructions": 572723,
+        "draws": 2666,
+        "spriteBytes": 5332
       }
     ]
   },
@@ -86,7 +95,7 @@
       true
     ],
     "collapseFixturesPerProfile": 25,
-    "exactColorCollapseBatches": 10264,
+    "exactColorCollapseBatches": 1296,
     "fullCapacityIterations": 10000,
     "all48WorkerRecordsMoved": true,
     "startupRatesIps": [
@@ -96,16 +105,10 @@
       50000,
       60000
     ],
-    "startupTransitionDraws": 66,
-    "preview": "DOM harness executes actual ROM, compares canvas RGBA colors and exercises controls/audio wiring",
-    "flatTerrainAndTunnelOracle": true,
-    "exactLogicalStateMatchesBeforeRemap": true
+    "startupTransitionDraws": 41,
+    "preview": "DOM harness executes actual ROM and verifies physical RGBA pixels and controls",
+    "originalChip8Unchanged": true
   },
-  "limitations": [
-    "Select JAXE Default theme, or the supplied identical Octo/C-Octo grayscale presets.",
-    "Android app/browser viewing and speaker quality require user verification.",
-    "Low default instruction rates are impractical; broad collapses remain expensive."
-  ],
   "presentation": {
     "texture": false,
     "palette": [
@@ -120,5 +123,11 @@
       "soil": 2,
       "tunnels": 3
     }
-  }
+  },
+  "limitations": [
+    "Fixed-seed population observations are not guaranteed birth rates.",
+    "Instruction-derived seconds are not Android wall-clock timings.",
+    "Device visual/sound quality remains user-verifiable.",
+    "Mega-Chip has not been implemented."
+  ]
 }

@@ -251,3 +251,21 @@ numbered artifact; `build/latest.json` records its path. Never overwrite previou
 numbered ROMs. Numbering must not change ROM bytes or consume a number on failed
 compilation. XO previews also have a numbered filename. Suspected same-name ROM
 caching is recorded in InfiniPlay's roadmap; do not implement its fix here.
+
+
+### Revised logical resolution and scaling
+
+The user requested a 64×32 simulation for **both SUPER-CHIP and XO-CHIP**, rendered
+at 128×64. Room geometry and birth/aging probabilities remain in logical cells;
+population caps stay 32 and 48. Original CHIP-8 remains unchanged. A ROM-side
+neighbor-aware smoother was tested but made a large collapse about 21× slower
+than pixel scaling and exceeded SUPER-CHIP's 4 KiB budget. Use the requested fast
+2× pixel-scaler fallback; do not claim the shipping renderer smooths edges.
+No texture is added. See `docs/scaling.md` and its measured report.
+
+For pending Mega-Chip, start with pixel scaling and require fresh performance
+evidence before reintroducing terrain smoothing. Its original logical/display
+sizes remain pending; this milestone does not implement Mega-Chip.
+
+The checkout now resides at `~/Projects/infinifarm-chip8`, moved intact from the
+Termux temporary directory at the user's request. Continue work from this tree.

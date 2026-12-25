@@ -2,7 +2,7 @@
 const assert=require('assert'),{machine}=require('./runner'),{checkDisplay}=require('./xo-display');
 const m=machine('xo'),{e,cfg}=m;m.runTo('iteration');checkDisplay(m);
 // Terrain XORs must restore exact colors, including beneath a visible white ant.
-const cells=[[0,0],[7,15],[8,16],[127,63],...m.ants().flatMap(a=>[[a[0],a[1]],[a[0]-1,a[1]]])];
+const cells=[[0,0],[7,15],[8,16],[cfg.WIDTH-1,cfg.HEIGHT-1],...m.ants().flatMap(a=>[[a[0],a[1]],[a[0]-1,a[1]]])];
 for(const [x,y]of cells){e.v[8]=x;e.v[9]=y;m.call('flip');checkDisplay(m);m.call('flip');checkDisplay(m);}
 // Muting is edge-triggered, immediately stops playback, and survives reset.
 assert.equal(m.get('muted'),1);assert.equal(e.st,0);
@@ -30,7 +30,7 @@ for(let y=0;y<cfg.HEIGHT;y++)for(let x=0;x<cfg.WIDTH;x++){
  const want=((x*37+y*91+(x^y)*13)&255)<160;
  if(want!==m.bit(x,y)){e.v[8]=x;e.v[9]=y;m.call('flip');}
 }
-checkDisplay(m);const soil=m.soil();m.set('center',0);m.set('floor',63);m.set('changed',0);m.call('start-collapse');
+checkDisplay(m);const soil=m.soil();m.set('center',0);m.set('floor',cfg.HEIGHT-1);m.set('changed',0);m.call('start-collapse');
 let batches=0;while(m.get('mode')){m.step();m.runTo('iteration');checkDisplay(m);assert(++batches<100000);}
 assert.equal(m.soil(),soil);
 console.log('XO exact colors, terrain under ants, seams, reset, waveform/pitch, mute, audio-independent RNG and',batches,'collapse batches passed',m.stats());

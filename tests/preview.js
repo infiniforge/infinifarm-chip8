@@ -20,7 +20,7 @@ const rom=fs.readFileSync('infinifarm.xo.ch8');assert.deepStrictEqual([...machin
 function frames(n){for(let j=0;j<n;j++){now+=1000/60;for(let k=timeouts.length-1;k>=0;k--)if(timeouts[k][0]<=now)timeouts.splice(k,1)[0][1]();frame(now);}}
 frames(370);assert.equal(elements['#status'].textContent,'');assert.equal(canvas.width,128);
 const cfg=require('../build/xo.json'),{checkDisplay}=require('./xo-display');
-const adapted={e:machine,cfg,ants:()=>{const a=[];for(let j=0;j<machine.m[cfg.labels.population];j+=4)a.push([...machine.m.slice(cfg.labels.ants+j,cfg.labels.ants+j+4)]);return a;}};
+const adapted={e:machine,cfg,bit:(x,y)=>!!(machine.m[cfg.labels.terrain+y*cfg.ROW_BYTES+(x>>3)]&(128>>(x&7))),ants:()=>{const a=[];for(let j=0;j<machine.m[cfg.labels.population];j+=4)a.push([...machine.m.slice(cfg.labels.ants+j,cfg.labels.ants+j+4)]);return a;}};
 // Reach a scheduler boundary: frame callbacks can stop between overlay and pack.
 let steps=0;while(machine.pc!==cfg.labels.iteration){machine.opcode();if(++steps%833===0){if(machine.dt>0)machine.dt--;if(machine.st>0)machine.st--;}assert(steps<50000);}
 checkDisplay(adapted);

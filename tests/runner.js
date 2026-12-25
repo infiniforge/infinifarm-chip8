@@ -43,13 +43,13 @@ function machine(target='chip8',seed=731,quirks=false,options={}){
   assert(normal||!booted&&coldRanges.some(([a,b])=>p>=a&&p<b),`PC out of executable: ${p.toString(16)}`);
   const n=op&0xf, x=(op>>8)&15;
   if((op&0xf0ff)===0xf055){
-   assert((target==='xo'?((e.i>=cfg.labels.globals&&e.i+x<cfg.labels['xo-state-end'])||(e.i>=cfg.labels.ants&&e.i+x<cfg.labels['ants-end'])||(e.i>=cfg.labels.terrain&&e.i+x<cfg.labels['delta-plane1'])||(e.i>=cfg.labels['base-plane1']&&e.i+x<cfg.end)):(e.i>=cfg.labels.globals&&e.i+x<cfg.end)),`write outside mutable memory ${e.i.toString(16)}`);writes+=x+1;
+   assert((target==='xo'?((e.i>=cfg.labels.globals&&e.i+x<cfg.labels['xo-state-end'])||(e.i>=cfg.labels.ants&&e.i+x<cfg.labels['ants-end'])||(e.i>=cfg.labels.terrain&&e.i+x<cfg.end)):(e.i>=cfg.labels.globals&&e.i+x<cfg.end)),`write outside mutable memory ${e.i.toString(16)}`);writes+=x+1;
   }
   if((op&0xf0ff)===0xf065 || (op&0xf000)===0xd000 || op===0xf002){
    const length=op===0xf002?16:(op&0xf000)===0xd000?(n||32)*(e.plane===3?2:1):x+1;
    assert(e.i>=0&&e.i+length<=e.m.length,`read out of RAM ${e.i}`);reads+=length;
   }
-  if(target==='xo'&&(op&0xf00f)===0x5002){const count=Math.abs(x-((op>>4)&15))+1;assert(e.i>=cfg.labels['ant-mask']&&e.i+count<=cfg.labels['delta-plane1'],'range write outside ant mask');writes+=count;}
+  if(target==='xo'&&(op&0xf00f)===0x5002){const count=Math.abs(x-((op>>4)&15))+1;assert(e.i>=cfg.labels['ant-mask']&&e.i+count<=(cfg.labels['delta-plane1']||cfg.end),'range write outside ant mask');writes+=count;}
   e.opcode();++instructions;maxStack=Math.max(maxStack,e.r.length);assert(maxStack<=16);
   advanceClock(60);
   if(options.drawWait&&(op&0xf000)===0xd000)advanceClock((ips-clockUnits%ips)%ips);

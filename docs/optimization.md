@@ -49,3 +49,11 @@ The body-render tests cover 5,440 cases per target, including stationary workers
 ## Scope
 
 XO-CHIP now extends the cached-byte collapse kernel and incremental ant drawing with two-plane color caches; see [the XO milestone](xo.md). `./build.sh all` builds the three completed targets. Mega-Chip remains pending, and the build rejects that unfinished target. The VMU source repository is unchanged.
+
+
+## Current logical-resolution milestone
+
+The tables above describe the earlier 128×64 SUPER-CHIP simulation. Both
+SUPER-CHIP and XO now simulate 64×32 and use 2× pixel scaling on a 128×64 display.
+Their maps are 256 bytes and both use the shared byte-collapse kernel. Current
+ROM sizes, population observations and renderer costs are in [scaling.md](scaling.md).

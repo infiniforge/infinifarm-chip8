@@ -1,8 +1,8 @@
 # XO-CHIP milestone
 
-The XO ROM runs the shared 128×64 simulation with two display planes, four
+The XO ROM runs the shared 64×32 simulation, rendered at 128×64 with two display planes, four
 palette indices and capacity for 48 four-byte workers. Terrain remains a
-1,024-byte collision map. Rendering and sound do not consume simulation
+256-byte collision map. Rendering and sound do not consume simulation
 randomness or change terrain rules. Mega-Chip remains the next phase.
 
 ## Build and run
@@ -12,10 +12,11 @@ randomness or change terrain rules. Mega-Chip remains the next phase.
 
 `./build.sh all` builds the original CHIP-8, SUPER-CHIP and XO-CHIP ROMs offline
 with the vendored Octo compiler. Node.js 18+ and a POSIX shell work in Termux.
-The two monochrome ROMs retain the same bytes as milestone `043b2f7`.
+Original CHIP-8 remains byte-identical to `5d93ccd`; SUPER-CHIP now shares the
+64×32 simulation and 2× display scaling. See [the scaling decision](scaling.md).
 
 Use an XO-CHIP interpreter with 64 KiB memory, long-I addressing, both display
-planes, range register stores, programmable audio and pitch support. Use about
+planes, programmable audio and pitch support. Use about
 50,000–60,000 instructions/second, independently of the 60 Hz timers. This is
 configurable interpreter throughput; XO-CHIP has no universal native CPU clock.
 The supplied C-Octo preset selects 1,000 instructions per frame (60,000/second):
@@ -64,31 +65,24 @@ regenerates the embedded ROM.
 ## Drawing and startup
 
 Sky, soil, tunnels and ant bodies each use one solid palette index. There is
-no dithering, soil flecking or tunnel texture. Base planes are prepared directly
-from logical terrain. The retained read-only lookup buffers contain flat masks,
-not visual noise. A color-difference table translates changed logical bits into
-the required XOR for each plane. Two cached base planes retain the terrain colors
-underneath ants. A separate packed ant mask preserves white body pixels when
-soil changes beneath them. A moving ant restores the exact underlying shade.
+no dithering, soil flecking or tunnel texture. Each logical cell becomes a 2×2
+physical block. The cached-byte collapse kernel handles at most eight source
+cells per scheduler iteration; a 16-entry nibble table expands changed bits into
+two 8×2 sprites. A logical ant mask suppresses terrain changes beneath a white
+body, and the logical terrain supplies its restored shade when the ant moves.
+No full-resolution base-color caches or startup tiles are needed.
 
-Only changed bytes and body pixels are drawn. XO uses the shared cached-byte
-collapse kernel: at most eight source cells per scheduler iteration, then updates
-up to four affected display bytes. Falling soil changes are visible through the
-same incremental color renderer. Ant sprites remain the simulation's two-cell
-head/tail bodies; larger sprites and terrain meshing belong to Mega-Chip.
+The original splash remains visible during preparation and for at least five
+seconds. The farm transition uses 41 sprite calls: batched ground strips,
+scaled shaft/chamber holes and two scaled ant body cells. Drawing each selected
+plane independently avoids JAXE's large dual-plane sprite quirk. At 50,000
+instructions/second preparation takes about 0.074 emulated seconds, and the
+complete native JAXE farm appears at 5.03 seconds. Reset rebuilds the farm without
+a fresh splash wait. See [startup details](startup.md).
 
-Cold boot first displays the original splash, then prepares color caches and
-32 two-plane tiles while leaving the splash untouched. The transition draws each
-plane separately: 64 tile sprites and two ant pixels. This avoids an existing
-JAXE dual-plane DXY0 row-offset quirk while remaining valid XO bytecode. It also
-avoids drawing the field slowly row by row.
-
-At 50,000 instructions/second preparation takes about 3.34 emulated seconds; the
-first complete native JAXE farm appears at 5.03 seconds. At 60,000 preparation
-takes about 2.78 seconds. At 1,000 instructions/second preparation takes about
-167 seconds; at 200 it takes about 832 seconds. These low rates are compatible
-but impractical. The five-second minimum overlaps preparation and never restarts
-when preparation finishes. Reset rebuilds caches without a splash wait.
+A tested neighbor-aware smoothing prototype was too slow; the shipping renderer
+uses pixel scaling. The measured decision and pending Mega-Chip policy are in
+[scaling.md](scaling.md).
 
 ## Audio
 
@@ -110,29 +104,22 @@ volume on a device have not been verified.
 
 | Allocation | Bytes |
 | --- | ---: |
-| ROM loaded at `$0200` through `$392b` | 14,124 |
-| Low scalar state and collapse scratch, `$020a`–`$022d` | 36 |
+| ROM loaded at `$0200` through `$133d` | 4,414 |
+| Low scalar state, rendering/collapse scratch and alignment | 54 |
 | 48 ant records | 192 |
-| Logical terrain | 1,024 |
-| Ant mask | 1,024 |
-| Two mutable base-color planes | 2,048 |
-| Startup tile buffer | 2,048 |
-| Total mutable program state, including startup tiles | 6,372 |
+| Logical terrain | 256 |
+| Logical ant mask | 256 |
+| Total mutable program state | 758 |
 
-Executable code ends at `$0f9a`; calls and jumps remain within 12-bit reach.
-Read-only flat masks and color-difference tables use long-I addresses above 4 KiB.
-The build checks every map boundary and allocation, executable reach and the
-64 KiB limit. Tests guard code execution, mutable writes, sprite reads and stack
-depth. Emulator-owned display, audio, interpreter stack and font storage are
-separate from the mutable program-state total.
+Executable code ends at `$0e30`; calls and jumps remain within 12-bit reach.
+The build checks map and ant allocations, executable reach and the 64 KiB limit.
+Tests guard writes, reads, instruction compatibility and stack depth. The mutable
+state total excludes emulator-owned display, interpreter, font and stack storage.
 
-A fixed profile measured 134,144 instructions for 4,096 terrain reads and
-632,832 for 2,048 flips including color updates. A 5,000-cycle one-worker workload
-used about 5.25 million active instructions, excluding intentional timer waits.
-A broad forced collapse used about 6.37 million instructions, or 127 emulated
-seconds at 50,000/second. Larger collapses and dense populations remain expensive;
-these figures are workload measurements, not a guaranteed frame rate. See the
-machine-readable [verification report](xo-verification.json).
+The fixed room-collapse fixture uses 78,927 instructions (1.58 seconds at 50,000
+instructions/second); a broad fixed collapse uses 566,025 (11.32 seconds). These
+are workload measurements, not guaranteed frame rates. See the machine-readable
+[verification report](xo-verification.json) and [scaling comparison](scaling-performance.json).
 
 ## Reproduce verification
 
@@ -146,18 +133,16 @@ machine-readable [verification report](xo-verification.json).
     node tests/profile.js xo phase3
     python3 tests/jaxe-startup.py /path/to/libjaxe.so --xo
 
-Both shift/load-store/logic quirk profiles passed terrain, occupancy, births,
-aging, trapped excavation and 25 collapse fixtures each. Startup tests cover
-five rates and both clipping profiles. The color oracle compares both display
-planes, base caches and ant masks against terrain and body records. It checks
-all 10,264 batches of a forced seam-crossing collapse and periodic snapshots
-through a 100,000-iteration unattended run. That run observed growth and decline
-and seven collapses while conserving 5,609 soil cells. A separate 10,000-iteration
-48-worker fixture exercised every record and retained exact colors and soil.
+Both shift/load-store/logic profiles pass terrain, occupancy, births, aging,
+trapped excavation and 25 collapse fixtures each. Startup tests cover five rates
+and both clipping profiles. An independent oracle compares all 8,192 physical
+pixels and the logical ant mask against terrain and body records, including every
+batch of a forced seam-crossing collapse. The 100,000-iteration seed-731 run
+observed 34 births, 30 retirements and 40 collapses while conserving 1,393 soil
+cells. A separate 10,000-iteration 48-worker fixture exercises every record.
 
-Native JAXE testing executes the shipped ROM, matches all 8,192 indexed pixels
-at a completed frame, observes worker movement and captures nonzero PCM only
-while unmuted. Native frame callbacks can occur between an overlay update and
-record packing, so transient partial frames are not treated as completed-frame
-failures. These automated checks establish simulation behavior beyond assembly
-and launch success; on-device visual and listening confirmation remains open.
+Native JAXE testing matches completed physical frames, observes worker movement
+and captures nonzero PCM only while unmuted. Native frame callbacks can occur
+between an overlay update and record packing, so partial update frames are not
+treated as completed-frame failures. Device viewing and listening confirmation
+remains necessary.

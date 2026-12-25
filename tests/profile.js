@@ -20,6 +20,7 @@ results.push({name:'5000 colony cycles',instructions:m.stats().instructions-befo
 const colonyState={tick:m.get('tick'),population:m.get('population'),ants:m.ants(),terrain:Buffer.from(e.m.slice(cfg.labels.terrain,cfg.labels.terrain+cfg.WIDTH*cfg.HEIGHT/8)).toString('hex')};
 results.push(record('large fixed collapse',()=>{
  m.terrain((x,y)=>((x*37+y*91+(x^y)*13)&255)<160);
+ if(cfg.filter==='smooth')e.m.set(e.m.slice(cfg.labels.terrain,cfg.labels['terrain-end']),cfg.labels['render-map']);
  const total=m.soil();m.set('center',cfg.WIDTH/2);m.set('floor',cfg.HEIGHT-1);m.set('changed',0);m.call('start-collapse');
  let n=0;while(m.get('mode')){m.step();m.runTo('iteration');assert(++n<1000000,'collapse timeout');}
  assert.equal(m.soil(),total);

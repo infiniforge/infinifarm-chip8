@@ -30,7 +30,7 @@ arithmetic changing the intended terrain size.
 Terrain is initialized sixteen bytes at a time while the splash stays visible.
 At transition, the ground is drawn in tall strips (8×15 on CHIP-8, 16×16 on SUPER-CHIP) and its shaft/chamber
 holes are XORed out. CHIP-8 uses 33 farm-transition draw calls instead of 193;
-SUPER-CHIP uses 49 instead of 729. The splash itself uses 18 standard sprites.
+The earlier 128×64 simulation used 49 SUPER-CHIP calls; the current 64×32 simulation with 2× display scaling uses 41 SUPER-CHIP/XO calls. The splash itself uses 18 standard sprites.
 CHIP-8 stays within its original drawing instructions; SUPER-CHIP uses its standard 16×16 sprite opcode. The bottom tile reads its zero padding from the freshly prepared sky row, before any simulation update can add soil there.
 
 ## Configurable speed
@@ -70,6 +70,9 @@ Activity-level performance or confirm that the APK has been installed.
 
 ## Verification
 
+The historical table below measures the earlier 128×64 SUPER-CHIP simulation.
+Current scaled-build results follow it and are also in [scaling.md](scaling.md).
+
     node tests/startup.js chip8
     node tests/startup.js schip
     python3 tests/jaxe-startup.py /path/to/libjaxe.so
@@ -97,14 +100,17 @@ recommended rate it completes within a frame. Simulation memory, soil, births,
 aging, collision and collapse checks remain covered by the existing suites.
 
 
-## XO startup extension
+## Current scaled startup
 
-XO prepares its flat base-color caches and tile buffer behind the same
-splash. It draws 32 tiles separately on each plane and two ant pixels (66 draws),
-avoiding a dual-plane DXY0 quirk in current JAXE. At 50,000 instructions/second,
-preparation is about 3.34 seconds and the native JAXE first complete farm is at
-5.03 seconds. Slow default rates are functional but impractical for this color
-preparation. See [XO timing, palette requirements and native tests](xo.md).
+SUPER-CHIP and XO initialize a 256-byte 64×32 logical map behind the splash,
+then draw the 128×64 field in 41 calls. XO clears its 256-byte logical ant mask;
+there are no full-resolution color caches or startup tile buffers. Preparation
+is about 0.04 seconds (SUPER-CHIP) and 0.074 seconds (XO) at 50,000 instructions
+per second. Native JAXE shows the complete field at about 5.03 seconds for both.
+At 1,000 instructions/second the scaled SUPER-CHIP farm completes at 5.65 seconds.
+The splash minimum overlaps preparation and is not restarted afterward.
 
     node tests/startup.js xo
     python3 tests/jaxe-startup.py /path/to/libjaxe.so --xo
+
+See [logical resolution and pixel-scaler verification](scaling.md).

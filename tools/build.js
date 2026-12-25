@@ -5,15 +5,15 @@ const {Compiler} = require('../vendor/octo/compiler');
 const root = path.resolve(__dirname, '..');
 const configs = {
  chip8: {WIDTH:64, HEIGHT:32, GROUND:10, MAXANTS:16, ROWSHIFT:3, XSCALE:2, YSCALE:1, HIGHEST:31, XM:63},
- schip: {WIDTH:128, HEIGHT:64, GROUND:20, MAXANTS:32, ROWSHIFT:4, XSCALE:3, YSCALE:2, HIGHEST:63, XM:127},
- xo: {WIDTH:128, HEIGHT:64, GROUND:20, MAXANTS:48, ROWSHIFT:4, XSCALE:3, YSCALE:2, HIGHEST:63, XM:127}
+ schip: {WIDTH:64, HEIGHT:32, GROUND:10, MAXANTS:32, ROWSHIFT:3, XSCALE:2, YSCALE:1, HIGHEST:31, XM:63},
+ xo: {WIDTH:64, HEIGHT:32, GROUND:10, MAXANTS:48, ROWSHIFT:3, XSCALE:2, YSCALE:1, HIGHEST:31, XM:63}
 };
 const names={chip8:'infinifarm.ch8',schip:'infinifarm.schip.ch8',xo:'infinifarm.xo.ch8'};
 function preprocess(text,target) {
  const active=[true];
  return text.split('\n').filter(line=>{
   const m=line.match(/^#if (\S+)/);
-  if(m){active.push(active.at(-1) && (m[1]===target || m[1]==='hi' && target!=='chip8' || m[1]==='bytecollapse' && target!=='schip'));return false;}
+  if(m){active.push(active.at(-1) && (m[1]===target || m[1]==='hi' && target!=='chip8' || m[1]==='bytecollapse' || m[1]==='scaled' && target!=='chip8' || m[1]==='wide' && configs[target].WIDTH>64));return false;}
   if(line==='#else'){const old=active.pop();active.push(active.at(-1)&&!old);return false;}
   if(line==='#endif'){active.pop();return false;}
   return active.at(-1);
@@ -25,22 +25,19 @@ function build(target){
  cfg.CLEAR_SIZE=target==='xo'?30:25;
  cfg.ROW_BYTES=cfg.WIDTH/8;cfg.LAST_BYTE_X=cfg.WIDTH-8;
  cfg.ANTMASK=2**Math.ceil(Math.log2(cfg.MAXANTS*4))-1;
- cfg.INIT_ROWS=target==='chip8'?2:1;
+ cfg.INIT_ROWS=16/cfg.ROW_BYTES;
+ cfg.DISPLAY_WIDTH=target==='chip8'?64:128;cfg.DISPLAY_HEIGHT=target==='chip8'?32:64;cfg.DISPLAY_GROUND=target==='chip8'?cfg.GROUND:cfg.GROUND*2;
  cfg.TERRAIN_BYTES=cfg.WIDTH*cfg.HEIGHT/8;
  cfg.GROUND_TAIL=(cfg.HEIGHT-cfg.GROUND)%15;
- const constants=Object.entries(cfg).map(([k,v])=>`:const ${k} ${v}`).join('\n');
  const splash=fs.readFileSync(path.join(root,'assets/splash-48x32.bin'));
  const packed=[];for(let x=0;x<6;x++)for(let y=0;y<32;y++)packed.push(splash[y*6+x]);
  let noiseSeed=731;const noise=Array.from({length:256},()=>{noiseSeed^=noiseSeed<<13;noiseSeed^=noiseSeed>>>17;noiseSeed^=noiseSeed<<5;return noiseSeed&255;});
  const wave=Array.from({length:16},(_,j)=>j%2?0:1<<(noise[j]&7));
  // Flat four-shade output for JAXE Default: sky=0, ants=1, soil=2, tunnels=3.
  // Retain compact lookup-table layout so renderer and memory guards stay shared.
- const soilTex=Array(cfg.TERRAIN_BYTES).fill(0);
- const airTex=Array.from({length:cfg.TERRAIN_BYTES},(_,j)=>Math.floor(j/cfg.ROW_BYTES)>=cfg.GROUND?255:0);
- const delta1=soilTex.map((s,j)=>s^airTex[j]);
- const delta2=soilTex.map((s,j)=>(255^s)^airTex[j]);
- const source=fs.readFileSync(path.join(root,'src/farm.8o'),'utf8').replace('@splash-storage@',packed.join(' ')).replace('@soil-texture@',soilTex.join(' ')).replace('@air-texture@',airTex.join(' ')).replace('@waveform@',wave.join(' ')).replace('@delta1@',delta1.join(' ')).replace('@delta2@',delta2.join(' '));
+ const source=fs.readFileSync(path.join(root,'src/farm.8o'),'utf8').replace('@splash-storage@',packed.join(' ')).replace('@waveform@',wave.join(' '));
  const body=preprocess(source,target).split('\n').map(line=>line.trim().startsWith(':org') ? line : line.replace(/\{ ([A-Z0-9_ /+*()\-]+) \}/g,(_,expr)=>String(Function(...Object.keys(cfg),'return '+expr)(...Object.values(cfg))))).join('\n');
+ const constants=Object.entries(cfg).map(([k,v])=>`:const ${k} ${v}`).join('\n');
  const text=constants+'\n'+body;
  const c=new Compiler(text);
  try{c.go();}catch(e){console.error('Line',text.slice(0,c.pos?.[1]||0).split('\n').length,e);throw e;}
@@ -57,11 +54,14 @@ function build(target){
  if(c.dict['clear-globals-end']-c.dict['clear-globals']!==cfg.CLEAR_SIZE)throw Error('Scalar clear length mismatch');
  if(end>4096 && target!=='xo')throw Error(`${target} needs ${end-4096} bytes beyond 4 KiB`);
  if(end>65536)throw Error('XO memory overflow');
- if(target==='xo'){const maps=['terrain','ant-mask','delta-plane1','delta-plane2','base-plane1','base-plane2','startup-tiles'];for(let j=0;j<maps.length-1;j++)if(c.dict[maps[j+1]]-c.dict[maps[j]]!==cfg.TERRAIN_BYTES)throw Error('XO map overlap: '+maps[j]);if(end-c.dict['startup-tiles']!==cfg.TERRAIN_BYTES*2)throw Error('XO tile allocation mismatch');if(c.dict['xo-state-end']!==c.dict.main)throw Error('XO scalar block mismatch');}
+ if(target==='xo'&&(c.dict['ant-mask']!==c.dict['terrain-end']||end-c.dict['ant-mask']!==256||c.dict['xo-state-end']!==c.dict.main))throw Error('XO cache allocation mismatch');
+
  return {target,cfg,text,rom:Buffer.from(c.rom),map:{target,...cfg,rom:c.rom.length,end,labels:c.dict}};
 }
 
 const requested=process.argv[2]||'all';
+const filterMode='pixel';
+if(process.argv[3]&&process.argv[3]!=='pixel')throw Error('Only the tested pixel scaler is supported; smoothing was too slow.');
 const ready=['chip8','schip','xo'];
 if(requested!=='all'&&!ready.includes(requested))throw Error('Target '+requested+' is not ready; Mega-Chip remains pending.');
 
@@ -79,7 +79,7 @@ const artifacts=selected.map(build);
 fs.mkdirSync(path.join(root,'build'),{recursive:true});
 for(const artifact of artifacts){
  const {target,text,rom,map}=artifact;
- map.buildNumber=buildNumber;map.filename=numberedName(target);
+ map.buildNumber=buildNumber;map.filter=target==='chip8'?'native':filterMode;map.filename=numberedName(target);
  fs.writeFileSync(path.join(root,numberedName(target)),rom,{flag:'wx'});
  fs.writeFileSync(path.join(root,names[target]),rom);
  fs.writeFileSync(path.join(root,'build',target+'.8o'),text);

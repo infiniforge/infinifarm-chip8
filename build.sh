@@ -1,4 +1,5 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-node tools/build.js "${1:-all}"
+if [ "$#" -eq 0 ]; then set -- all; fi
+node tools/build.js "$@"

@@ -5,7 +5,7 @@ e.v[14]=0;m.call('unpack');m.call('draw-ant');
 m.set('population',cfg.MAXANTS*4);
 for(let j=0;j<cfg.MAXANTS;j++){
  const p=cfg.labels.ants+j*4;
- [4+10*(j%12),24+8*Math.floor(j/12),0,255].forEach((v,k)=>e.m[p+k]=v);
+ [4+7*(j%8),6+4*Math.floor(j/8),0,255].forEach((v,k)=>e.m[p+k]=v);
  e.v[14]=j*4;m.call('unpack');m.call('draw-ant');
 }
 checkDisplay(m);const soil=m.soil(),initial=m.ants(),changed=new Set();let peak=48,min=48;

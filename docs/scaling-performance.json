@@ -1,0 +1,284 @@
+{
+  "baselineCommit": "5d93ccd",
+  "seed": 731,
+  "emulator": "Vendored Octo interpreter; simulated instruction counts and 60 Hz timers",
+  "selectedRenderer": "pixel",
+  "smoothingPrototype": {
+    "result": {
+      "target": "xo",
+      "filter": "smooth",
+      "logical": [
+        64,
+        32
+      ],
+      "display": [
+        128,
+        64
+      ],
+      "rom": 4768,
+      "results": [
+        {
+          "type": "room",
+          "instructions": 749205,
+          "secondsAt50000": 14.9841,
+          "steps": 248
+        },
+        {
+          "type": "large",
+          "instructions": 11917506,
+          "secondsAt50000": 238.35012,
+          "steps": 1395
+        }
+      ]
+    },
+    "status": "Removed from production after measurement",
+    "superChip": "Assembly failed because render-map at 0x1033 exceeded the 12-bit address space."
+  },
+  "targets": {
+    "schip": {
+      "romBytes": 3223,
+      "sha256": "31218f6cef981289df5b89ef3326520ede427919625e99b0a47dd36ef8944965",
+      "logical": [
+        64,
+        32
+      ],
+      "display": [
+        128,
+        64
+      ],
+      "populationCap": 32,
+      "oldEndurance": {
+        "target": "schip",
+        "seed": 731,
+        "iterations": 100000,
+        "colonyCycles": 38547,
+        "peak": 3,
+        "growth": 14,
+        "decline": 12,
+        "slides": 8,
+        "soil": 5609,
+        "seconds": 37.815,
+        "maxStagnant": 0,
+        "instructions": 228914232,
+        "maxStack": 6,
+        "reads": 11133719,
+        "writes": 1893971,
+        "emulatedSeconds": 3815.2372,
+        "timerTicks": 228914
+      },
+      "newEndurance": {
+        "target": "schip",
+        "seed": 731,
+        "iterations": 100000,
+        "colonyCycles": 21972,
+        "peak": 8,
+        "growth": 42,
+        "decline": 36,
+        "slides": 39,
+        "soil": 1393,
+        "seconds": 12.113,
+        "maxStagnant": 0,
+        "instructions": 92207200,
+        "maxStack": 6,
+        "reads": 6075543,
+        "writes": 2400111,
+        "emulatedSeconds": 1536.7866666666666,
+        "timerTicks": 92207
+      },
+      "collapse": {
+        "target": "schip",
+        "filter": "pixel",
+        "logical": [
+          64,
+          32
+        ],
+        "display": [
+          128,
+          64
+        ],
+        "rom": 3223,
+        "results": [
+          {
+            "type": "room",
+            "instructions": 72861,
+            "secondsAt50000": 1.45722,
+            "steps": 248
+          },
+          {
+            "type": "large",
+            "instructions": 517210,
+            "secondsAt50000": 10.3442,
+            "steps": 1395
+          }
+        ]
+      }
+    },
+    "xo": {
+      "romBytes": 4414,
+      "sha256": "794746e9647a461313447067a0155700ac85bdb426649b9c3163673ad58d3a62",
+      "logical": [
+        64,
+        32
+      ],
+      "display": [
+        128,
+        64
+      ],
+      "populationCap": 48,
+      "oldEndurance": {
+        "target": "xo",
+        "seed": 731,
+        "iterations": 100000,
+        "colonyCycles": 34216,
+        "peak": 3,
+        "growth": 17,
+        "decline": 16,
+        "slides": 7,
+        "soil": 5609,
+        "seconds": 34.788,
+        "maxStagnant": 1000,
+        "instructions": 151112404,
+        "maxStack": 6,
+        "reads": 4953515,
+        "writes": 1622443,
+        "emulatedSeconds": 2518.5400666666665,
+        "timerTicks": 151112
+      },
+      "newEndurance": {
+        "target": "xo",
+        "seed": 731,
+        "iterations": 100000,
+        "colonyCycles": 25308,
+        "peak": 6,
+        "growth": 34,
+        "decline": 30,
+        "slides": 40,
+        "soil": 1393,
+        "seconds": 12.982,
+        "maxStagnant": 0,
+        "instructions": 103132928,
+        "maxStack": 6,
+        "reads": 6742660,
+        "writes": 3154653,
+        "emulatedSeconds": 1718.8821333333333,
+        "timerTicks": 103132
+      },
+      "collapse": {
+        "target": "xo",
+        "filter": "pixel",
+        "logical": [
+          64,
+          32
+        ],
+        "display": [
+          128,
+          64
+        ],
+        "rom": 4414,
+        "results": [
+          {
+            "type": "room",
+            "instructions": 78927,
+            "secondsAt50000": 1.57854,
+            "steps": 248
+          },
+          {
+            "type": "large",
+            "instructions": 566025,
+            "secondsAt50000": 11.3205,
+            "steps": 1395
+          }
+        ]
+      }
+    }
+  },
+  "nativeJaxe": {
+    "monochrome": [
+      {
+        "target": "chip8",
+        "ips": 1000,
+        "firstSplashSeconds": 0.11666666666666667,
+        "logicalInitializationSeconds": 1.9833333333333334,
+        "firstCompleteFarmSeconds": 5.55,
+        "visitedHeadPositions": 10,
+        "bestPixelErrors": 0,
+        "completeFrameIndices": [
+          0,
+          1
+        ],
+        "nonzeroAudioSamples": 0,
+        "mutedNonzeroSamples": 0
+      },
+      {
+        "target": "chip8",
+        "ips": 50000,
+        "firstSplashSeconds": 0,
+        "logicalInitializationSeconds": 0.03333333333333333,
+        "firstCompleteFarmSeconds": 5.033333333333333,
+        "visitedHeadPositions": 65,
+        "bestPixelErrors": 0,
+        "completeFrameIndices": [
+          0,
+          1
+        ],
+        "nonzeroAudioSamples": 0,
+        "mutedNonzeroSamples": 0
+      },
+      {
+        "target": "schip",
+        "ips": 1000,
+        "firstSplashSeconds": 0.11666666666666667,
+        "logicalInitializationSeconds": 1.9833333333333334,
+        "firstCompleteFarmSeconds": 5.65,
+        "visitedHeadPositions": 7,
+        "bestPixelErrors": 0,
+        "completeFrameIndices": [
+          0,
+          1
+        ],
+        "nonzeroAudioSamples": 0,
+        "mutedNonzeroSamples": 0
+      },
+      {
+        "target": "schip",
+        "ips": 50000,
+        "firstSplashSeconds": 0,
+        "logicalInitializationSeconds": 0.03333333333333333,
+        "firstCompleteFarmSeconds": 5.033333333333333,
+        "visitedHeadPositions": 68,
+        "bestPixelErrors": 0,
+        "completeFrameIndices": [
+          0,
+          1
+        ],
+        "nonzeroAudioSamples": 0,
+        "mutedNonzeroSamples": 0
+      }
+    ],
+    "xo": [
+      {
+        "target": "xo",
+        "ips": 50000,
+        "firstSplashSeconds": 0,
+        "logicalInitializationSeconds": 0.03333333333333333,
+        "firstCompleteFarmSeconds": 5.033333333333333,
+        "visitedHeadPositions": 66,
+        "bestPixelErrors": 0,
+        "completeFrameIndices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "nonzeroAudioSamples": 1262,
+        "mutedNonzeroSamples": 0
+      }
+    ]
+  },
+  "limitations": [
+    "Fixed-seed population observations are not guaranteed birth rates.",
+    "Instruction-derived seconds are not Android wall-clock timings.",
+    "Device visual/sound quality remains user-verifiable.",
+    "Mega-Chip has not been implemented."
+  ]
+}
