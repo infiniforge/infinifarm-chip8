@@ -11,16 +11,18 @@ function checkDisplay(m){
   }
  }
  for(let y=0;y<cfg.HEIGHT;y++)for(let b=0;b<cfg.ROW_BYTES;b++){
-  const j=y*cfg.ROW_BYTES+b,t=e.m[l.terrain+j],s1=e.m[l['soil-texture1']+j],s2=255^s1,
-   a1=e.m[l['air-texture1']+j],a2=y>=cfg.GROUND?255^a1:0;
-  const base1=(t&s1)|((255^t)&a1),base2=(t&s2)|((255^t)&a2);
+  const j=y*cfg.ROW_BYTES+b,t=e.m[l.terrain+j],s1=e.m[l['soil-texture1']+j],
+   a1=y>=cfg.GROUND?255:0,a2=a1;
+  assert.equal(s1,0,'soil must have no texture');
+  assert.equal(e.m[l['air-texture1']+j],a1,'tunnels must have no texture');
+  const base1=(255^t)&a1,base2=t|((255^t)&a2);
   assert.equal(e.m[l['base-plane1']+j],base1,'base plane 1 at byte '+j);
   assert.equal(e.m[l['base-plane2']+j],base2,'base plane 2 at byte '+j);
   assert.equal(e.m[l['ant-mask']+j],mask[j],'ant overlay at byte '+j);
   for(let k=0;k<8;k++){
    const bit=128>>k,p=y*cfg.WIDTH+b*8+k,ant=!!(mask[j]&bit);
    assert.equal(e.p[0][p],+(ant||!!(base1&bit)),'plane 1 at pixel '+p);
-   assert.equal(e.p[1][p],+(ant||!!(base2&bit)),'plane 2 at pixel '+p);
+   assert.equal(e.p[1][p],+(!ant&&!!(base2&bit)),'plane 2 at pixel '+p);
   }
  }
 }

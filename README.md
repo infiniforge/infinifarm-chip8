@@ -61,17 +61,17 @@ See [collapse measurements and verification](docs/collapse.md).
     node tests/xo.js
     node tests/endurance.js xo 100000
 
-The 128×64 four-color ROM supports 48 workers, deterministic soil/tunnel texture,
-red ant overlays and brief programmable noise effects. It shares the simulation
+The 128×64 four-shade ROM supports 48 workers, solid terrain, white ants
+and brief programmable noise effects. There is no texture in this build. It shares the simulation
 and cached-byte collapse kernel with the monochrome builds. Color caches prepare
-behind the splash; the farm appears at about 5.05 emulated seconds at 50,000
+behind the splash; the farm appears at about 5.03 emulated seconds at 50,000
 instructions/second in native JAXE. The ROM uses 14,124 bytes and requires XO's
 64 KiB address space. The original two ROMs remain byte-for-byte unchanged.
 
-Apply the [XO palette preset](config/xo-octo.json) in a configurable emulator.
-InfiniPlay's current JAXE has fixed themes and displays distinct grayscale indices
-with its Default theme; it cannot select the exact sky-blue/brown/red palette.
-For an exact-palette local preview, builds generate `build/infinifarm.xo.html`:
+Use InfiniPlay JAXE's **Default** theme: sky is black, tunnels dark gray, soil
+light gray and ants white. [XO palette presets](config/xo-octo.json) give the
+same shades in configurable emulators. Builds also generate a local preview
+of the actual ROM at `build/infinifarm.xo.html`:
 
     xdg-open "$PWD/build/infinifarm.xo.html"
 

@@ -24,7 +24,7 @@ const adapted={e:machine,cfg,ants:()=>{const a=[];for(let j=0;j<machine.m[cfg.la
 // Reach a scheduler boundary: frame callbacks can stop between overlay and pack.
 let steps=0;while(machine.pc!==cfg.labels.iteration){machine.opcode();if(++steps%833===0){if(machine.dt>0)machine.dt--;if(machine.st>0)machine.st--;}assert(steps<50000);}
 checkDisplay(adapted);
-const colors=[[135,206,235],[0,0,0],[150,100,60],[229,57,53]];
+const colors=[[0,0,0],[255,255,255],[170,170,170],[85,85,85]];
 // Pause through the real button/key latch, then compare every canvas RGBA pixel.
 elements['#pause'].onclick();frames(8);assert.equal(machine.m[cfg.labels.paused],1);frames(1);
 for(let j=0;j<8192;j++)assert.deepStrictEqual([...lastImage.slice(j*4,j*4+4)],[...colors[machine.p[0][j]+2*machine.p[1][j]],255]);

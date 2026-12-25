@@ -1107,11 +1107,12 @@
  idx ant-mask xo-offset load v0 v0 ^= v1 v3 := v0
  idx ant-mask xo-offset v0 := v3 save v0
  xo-base-color
- v1 := 3 v0 ^= v1
+ # White ants use index 1; restore the exact base color when they leave.
+ v1 := 1 v0 ^= v1
  jump color-xor
 
 # v0 is the terrain-change mask in this byte. Base planes are updated even
-# under ants; red overlays stay visible until their own body pixels move.
+# under ants; white overlays stay visible until their own body pixels move.
 : xo-update-byte
  if v0 == 0 then return
  v3 := v0
@@ -1160,16 +1161,10 @@
   startup-clock
   v8 := 0
   loop
-   # Coordinate-generated texture tables are built independently of soil.
-   idx soil-texture1 xo-offset load v0 v5 := v0
-   idx air-texture1 xo-offset load v0 v6 := v0
-   v7 := 0
-   if v9 >= GROUND begin v7 := 255 v7 ^= v6 end
-   va := v6 va ^= v5
-   vb := 255 vb ^= v5 vb ^= v7
+   # Flat grayscale: soil=2, tunnels=3, sky=0. No texture preparation.
    idx terrain xo-offset load v0 v4 := v0
-   vc := v4 vc &= va vc ^= v6
-   vd := v4 vd &= vb vd ^= v7
+   vc := 0 vd := v4
+   if v9 >= GROUND begin vc := 255 vc ^= v4 vd := 255 end
    idx base-plane1 xo-offset v0 := vc save v0
    idx base-plane2 xo-offset v0 := vd save v0
    v8 += 8

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert'),{machine}=require('./runner'),{checkDisplay}=require('./xo-display');
 const m=machine('xo'),{e,cfg}=m;m.runTo('iteration');checkDisplay(m);
-// Terrain XORs must restore exact colors, including beneath a visible red ant.
+// Terrain XORs must restore exact colors, including beneath a visible white ant.
 const cells=[[0,0],[7,15],[8,16],[127,63],...m.ants().flatMap(a=>[[a[0],a[1]],[a[0]-1,a[1]]])];
 for(const [x,y]of cells){e.v[8]=x;e.v[9]=y;m.call('flip');checkDisplay(m);m.call('flip');checkDisplay(m);}
 // Muting is edge-triggered, immediately stops playback, and survives reset.

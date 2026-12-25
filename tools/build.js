@@ -33,16 +33,12 @@ function build(target){
  const packed=[];for(let x=0;x<6;x++)for(let y=0;y<32;y++)packed.push(splash[y*6+x]);
  let noiseSeed=731;const noise=Array.from({length:256},()=>{noiseSeed^=noiseSeed<<13;noiseSeed^=noiseSeed>>>17;noiseSeed^=noiseSeed<<5;return noiseSeed&255;});
  const wave=Array.from({length:16},(_,j)=>j%2?0:1<<(noise[j]&7));
- const soilTex=[],airTex=[];
- for(let y=0;y<cfg.HEIGHT;y++)for(let b=0;b<cfg.WIDTH/8;b++){
-  const n=noise[(y*9+b)&255],depth=Math.max(0,y-cfg.GROUND);
-  const gate=depth>=32?0:depth>=16?1:3;
-  soilTex.push((n&gate)===0?128>>(((n>>2)^y)&7):0);
-  const brown=y>=cfg.GROUND&&(n&15)===3?128>>((y>>1)&7):0;
-  airTex.push(y>=cfg.GROUND?255^brown:0);
- }
+ // Flat four-shade output for JAXE Default: sky=0, ants=1, soil=2, tunnels=3.
+ // Retain compact lookup-table layout so renderer and memory guards stay shared.
+ const soilTex=Array(cfg.TERRAIN_BYTES).fill(0);
+ const airTex=Array.from({length:cfg.TERRAIN_BYTES},(_,j)=>Math.floor(j/cfg.ROW_BYTES)>=cfg.GROUND?255:0);
  const delta1=soilTex.map((s,j)=>s^airTex[j]);
- const delta2=soilTex.map((s,j)=>(255^s)^(Math.floor(j/cfg.ROW_BYTES)>=cfg.GROUND?255^airTex[j]:0));
+ const delta2=soilTex.map((s,j)=>(255^s)^airTex[j]);
  const source=fs.readFileSync(path.join(root,'src/farm.8o'),'utf8').replace('@splash-storage@',packed.join(' ')).replace('@soil-texture@',soilTex.join(' ')).replace('@air-texture@',airTex.join(' ')).replace('@waveform@',wave.join(' ')).replace('@delta1@',delta1.join(' ')).replace('@delta2@',delta2.join(' '));
  const body=preprocess(source,target).split('\n').map(line=>line.trim().startsWith(':org') ? line : line.replace(/\{ ([A-Z0-9_ /+*()\-]+) \}/g,(_,expr)=>String(Function(...Object.keys(cfg),'return '+expr)(...Object.values(cfg))))).join('\n');
  const text=constants+'\n'+body;

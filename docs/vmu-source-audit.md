@@ -35,8 +35,9 @@ cleared explicitly, and births initialize all four bytes of each new record.
 ## XO rendering isolation
 
 XO retains the packed logical terrain and four-byte records, with a 48-worker
-limit. Coordinate-generated texture tables, cached base-color planes and an
+limit. Flat grayscale masks, cached base-color planes and an
 explicit ant overlay mask supply four-color drawing without affecting collision
-or structural rules. Color updates restore the exact underlying terrain when
+or structural rules. The revised XO presentation has no texture: black sky, dark-gray
+tunnels, light-gray soil and white ants using JAXE Default. Color updates restore the exact underlying terrain when
 ants move or retire. Waveform/pitch cues do not consume simulation randomness.
 See [the XO memory and verification details](xo.md).

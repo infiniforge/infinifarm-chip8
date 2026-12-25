@@ -1,11 +1,11 @@
 {
   "target": "xo",
   "romBytes": 14124,
-  "romSha256": "e057da46ff8c0b2fd9e93369f07ae028d33c548d59348d0826f470bd7f7f69a7",
+  "romSha256": "3d298ef212b38dad0016d378ceed86a992f83260290d7992f288a671c6e6c475",
   "logicalTerrainBytes": 1024,
   "maxWorkers": 48,
   "mutableProgramBytes": 6372,
-  "codeEnd": 4032,
+  "codeEnd": 3994,
   "memoryEnd": 14636,
   "endurance": {
     "target": "xo",
@@ -17,14 +17,14 @@
     "decline": 16,
     "slides": 7,
     "soil": 5609,
-    "seconds": 31.031,
+    "seconds": 23.27,
     "maxStagnant": 1000,
-    "instructions": 151105928,
+    "instructions": 151112404,
     "maxStack": 6,
-    "reads": 4941274,
+    "reads": 4953515,
     "writes": 1622443,
-    "emulatedSeconds": 2518.4321333333332,
-    "timerTicks": 151105
+    "emulatedSeconds": 2518.5400666666665,
+    "timerTicks": 151112
   },
   "nativeJaxe": [
     {
@@ -32,10 +32,16 @@
       "ips": 50000,
       "firstSplashSeconds": 0,
       "logicalInitializationSeconds": 0.11666666666666667,
-      "firstCompleteFarmSeconds": 5.05,
-      "visitedHeadPositions": 77,
+      "firstCompleteFarmSeconds": 5.033333333333333,
+      "visitedHeadPositions": 61,
       "bestPixelErrors": 0,
-      "nonzeroAudioSamples": 1220,
+      "completeFrameIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "nonzeroAudioSamples": 965,
       "mutedNonzeroSamples": 0
     }
   ],
@@ -51,26 +57,26 @@
       },
       {
         "name": "2048 terrain flips",
-        "instructions": 632496,
-        "activeInstructions": 632496,
-        "draws": 2000,
-        "spriteBytes": 2000
+        "instructions": 632832,
+        "activeInstructions": 632832,
+        "draws": 2048,
+        "spriteBytes": 2048
       },
       {
         "name": "5000 colony cycles",
-        "instructions": 15001604,
-        "activeInstructions": 5251285,
-        "draws": 5218,
+        "instructions": 15001268,
+        "activeInstructions": 5254918,
+        "draws": 5299,
         "iterations": 5000,
         "soil": 5609,
         "population": 1
       },
       {
         "name": "large fixed collapse",
-        "instructions": 6365078,
-        "activeInstructions": 6365078,
-        "draws": 9443,
-        "spriteBytes": 9443
+        "instructions": 6365316,
+        "activeInstructions": 6365316,
+        "draws": 9477,
+        "spriteBytes": 9477
       }
     ]
   },
@@ -91,11 +97,28 @@
       60000
     ],
     "startupTransitionDraws": 66,
-    "preview": "DOM harness executes actual ROM, compares canvas RGBA colors and exercises controls/audio wiring"
+    "preview": "DOM harness executes actual ROM, compares canvas RGBA colors and exercises controls/audio wiring",
+    "flatTerrainAndTunnelOracle": true,
+    "exactLogicalStateMatchesBeforeRemap": true
   },
   "limitations": [
-    "Native JAXE has no exact RGB palette option; use supplied Octo/C-Octo presets or local preview.",
+    "Select JAXE Default theme, or the supplied identical Octo/C-Octo grayscale presets.",
     "Android app/browser viewing and speaker quality require user verification.",
     "Low default instruction rates are impractical; broad collapses remain expensive."
-  ]
+  ],
+  "presentation": {
+    "texture": false,
+    "palette": [
+      "#000000",
+      "#FFFFFF",
+      "#AAAAAA",
+      "#555555"
+    ],
+    "indices": {
+      "sky": 0,
+      "ants": 1,
+      "soil": 2,
+      "tunnels": 3
+    }
+  }
 }

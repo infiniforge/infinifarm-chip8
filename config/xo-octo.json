@@ -7,8 +7,8 @@
   "logicQuirks": false,
   "clipQuirks": false,
   "vBlankQuirks": false,
-  "backgroundColor": "#87CEEB",
-  "fillColor": "#000000",
-  "fillColor2": "#96643C",
-  "blendColor": "#E53935"
+  "backgroundColor": "#000000",
+  "fillColor": "#FFFFFF",
+  "fillColor2": "#AAAAAA",
+  "blendColor": "#555555"
 }

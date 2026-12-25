@@ -79,7 +79,7 @@ for target,filename in ([('xo','infinifarm.xo.ch8')] if args.xo else [('chip8','
         assert lib.retro_load_game(C.byref(game))
         av=AV();lib.retro_get_system_av_info(C.byref(av));assert av.timing.fps==60
         ram=(C.c_uint8*lib.retro_get_memory_size(2)).from_address(lib.retro_get_memory_data(2))
-        first_splash=None;first_farm=None;ready_frame=None;positions=set();best_errors=99999;best_frame=None
+        first_splash=None;first_farm=None;ready_frame=None;positions=set();best_errors=99999;best_frame=None;complete_indices=set()
         dx=[1,1,0,-1,-1,-1,0,1];dy=[0,1,1,1,0,-1,-1,-1]
         for frame in range(1200):
             pressed=args.xo and (400<=frame<406 or 1000<=frame<1006)
@@ -93,32 +93,33 @@ for target,filename in ([('xo','infinifarm.xo.ch8')] if args.xo else [('chip8','
                         j=y*cfg['WIDTH']//8+x//8;bit=128>>(x%8)
                         soil=bool(ram[labels['terrain']+j]&bit)
                         if args.xo:
-                            one=bool(ram[labels['soil-texture1' if soil else 'air-texture1']+j]&bit)
-                            expected[y*cfg['WIDTH']+x]=int(one)+(0 if not soil and y<cfg['GROUND'] else 2*int(not one))
+                            expected[y*cfg['WIDTH']+x]=2 if soil else 3 if y>=cfg['GROUND'] else 0
                         else:expected[y*cfg['WIDTH']+x]=int(soil)
                 for offset in range(0,ram[labels['population']],4):
                     x,y,state=ram[labels['ants']+offset:labels['ants']+offset+3]
                     assert x<cfg['WIDTH'] and y<cfg['HEIGHT']
-                    expected[y*cfg['WIDTH']+x]=3 if args.xo else expected[y*cfg['WIDTH']+x]^1
+                    expected[y*cfg['WIDTH']+x]=1 if args.xo else expected[y*cfg['WIDTH']+x]^1
                     tx=(x-dx[state&7])%cfg['WIDTH'];ty=y-dy[state&7]
-                    assert 0<=ty<cfg['HEIGHT'];expected[ty*cfg['WIDTH']+tx]=3 if args.xo else expected[ty*cfg['WIDTH']+tx]^1
+                    assert 0<=ty<cfg['HEIGHT'];expected[ty*cfg['WIDTH']+tx]=1 if args.xo else expected[ty*cfg['WIDTH']+tx]^1
                     positions.add((x,y))
                 physical=expected if target!='chip8' else bytearray(expected[(y//2)*64+x//2] for y in range(64) for x in range(128))
                 errors=sum(a!=b for a,b in zip(physical,frame_bits))
                 if errors<best_errors:
                     best_errors=errors;best_frame=frame
                     if args.xo:Path('build/jaxe-xo-screen.json').write_text(json.dumps(dict(frame=frame,errors=errors,expected=list(physical),actual=list(frame_bits),ram=list(ram))))
-                if first_farm is None and physical==frame_bits:first_farm=frame
+                if first_farm is None and physical==frame_bits:
+                    first_farm=frame;complete_indices=set(frame_bits)
         assert first_splash is not None,'splash did not render in JAXE'
         assert first_farm is not None,f'complete farm never appeared in JAXE: best {best_errors} errors frame {best_frame}, ready {ready_frame}, splash {first_splash}'
         assert first_farm-first_splash>=300,'less than five seconds of splash'
         assert len(positions)>1,'workers did not move'
         if args.xo:
+            assert complete_indices=={0,1,2,3},'complete XO frame did not use all four shades'
             assert audio_nonzero>0,'unmuted XO emitted no PCM samples'
             assert muted_nonzero==0,f'PCM played while muted: {muted_nonzero}, audible frames {sorted(audible_frames)}, muted={ram[labels["muted"]]}'
             assert ram[labels['muted']]==1,'F did not mute again'
         result=dict(target=target,ips=speed,firstSplashSeconds=first_splash/60,logicalInitializationSeconds=ready_frame/60,
-                    firstCompleteFarmSeconds=first_farm/60,visitedHeadPositions=len(positions),bestPixelErrors=best_errors,nonzeroAudioSamples=audio_nonzero,mutedNonzeroSamples=muted_nonzero)
+                    firstCompleteFarmSeconds=first_farm/60,visitedHeadPositions=len(positions),bestPixelErrors=best_errors,completeFrameIndices=sorted(complete_indices),nonzeroAudioSamples=audio_nonzero,mutedNonzeroSamples=muted_nonzero)
         print(result,flush=True);results.append(result)
         lib.retro_unload_game();lib.retro_deinit()
 Path('build/jaxe-xo.json' if args.xo else 'build/jaxe-startup.json').write_text(json.dumps(results,indent=2)+'\n')

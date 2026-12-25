@@ -99,11 +99,11 @@ aging, collision and collapse checks remain covered by the existing suites.
 
 ## XO startup extension
 
-XO prepares its texture/base-color caches and tile buffer behind the same
+XO prepares its flat base-color caches and tile buffer behind the same
 splash. It draws 32 tiles separately on each plane and two ant pixels (66 draws),
 avoiding a dual-plane DXY0 quirk in current JAXE. At 50,000 instructions/second,
-preparation is about 4.78 seconds and the native JAXE first complete farm is at
-5.05 seconds. Slow default rates are functional but impractical for this color
+preparation is about 3.34 seconds and the native JAXE first complete farm is at
+5.03 seconds. Slow default rates are functional but impractical for this color
 preparation. See [XO timing, palette requirements and native tests](xo.md).
 
     node tests/startup.js xo

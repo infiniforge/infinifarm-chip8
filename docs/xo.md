@@ -29,23 +29,23 @@ layout those CHIP-8 keys are W, X and V. The local preview also accepts literal
 
 ## Palette and local preview
 
-| Plane index | Main use | RGB |
+| Plane index | Main use | RGB with JAXE Default |
 | --- | --- | --- |
-| 0 | Sky | `#87CEEB` |
-| 1 | Tunnels, dark texture | `#000000` |
-| 2 | Soil, sparse tunnel texture | `#96643C` |
-| 3 | Ant bodies | `#E53935` |
+| 0 | Sky | `#000000` (black) |
+| 1 | Ants | `#FFFFFF` (white) |
+| 2 | Soil | `#AAAAAA` (light gray) |
+| 3 | Tunnels | `#555555` (dark gray) |
+
+The user's revised presentation uses solid shades with **no texture anywhere**.
+This replaces the original sky-blue/brown/red palette and procedural texture
+request for the current XO build. Logical terrain and ant behavior are unchanged.
 
 The index is `plane1 + 2 × plane2`. XO instructions cannot assign RGB values.
-Apply [Octo options](../config/xo-octo.json) or the
-[C-Octo preset](../config/xo-c-octo.rc) in the emulator. The Octo color fields
+InfiniPlay's JAXE **Default** theme already supplies these exact four shades, so
+no emulator change is needed. Other fixed themes can change or hide them; retain
+Default. Apply [Octo options](../config/xo-octo.json) or the
+[C-Octo preset](../config/xo-c-octo.rc) in configurable emulators. The Octo fields
 are `backgroundColor`, `fillColor`, `fillColor2` and `blendColor`, respectively.
-
-The current InfiniPlay JAXE core offers only fixed palette presets, none matching
-these four colors. Its default displays four distinct grayscale values. The ROM
-uses the correct plane indices there, but an exact RGB palette requires a
-configurable emulator. A monochrome JAXE theme can hide terrain or ants; retain
-its four-color Default theme for testing.
 
 Each XO build also produces a self-contained `build/infinifarm.xo.html`, embedding
 the actual ROM and the vendored Octo emulator, with the exact palette:
@@ -62,13 +62,13 @@ regenerates the embedded ROM.
 
 ## Drawing and startup
 
-Soil has deterministic coordinate-based dark flecks, increasing in density with
-depth. Empty underground cells are predominantly black with sparse brown specks.
-The build generates these texture tables independently of logical terrain.
-A color-difference table translates a changed logical bit into the required XOR
-for each plane. Two cached base planes retain the terrain colors underneath ants.
-A separate packed ant mask preserves red body pixels when soil changes beneath
-them. A moving ant restores the exact underlying texture as its old body leaves.
+Sky, soil, tunnels and ant bodies each use one solid palette index. There is
+no dithering, soil flecking or tunnel texture. Base planes are prepared directly
+from logical terrain. The retained read-only lookup buffers contain flat masks,
+not visual noise. A color-difference table translates changed logical bits into
+the required XOR for each plane. Two cached base planes retain the terrain colors
+underneath ants. A separate packed ant mask preserves white body pixels when
+soil changes beneath them. A moving ant restores the exact underlying shade.
 
 Only changed bytes and body pixels are drawn. XO uses the shared cached-byte
 collapse kernel: at most eight source cells per scheduler iteration, then updates
@@ -82,10 +82,10 @@ plane separately: 64 tile sprites and two ant pixels. This avoids an existing
 JAXE dual-plane DXY0 row-offset quirk while remaining valid XO bytecode. It also
 avoids drawing the field slowly row by row.
 
-At 50,000 instructions/second preparation takes about 4.78 emulated seconds; the
-first complete native JAXE farm appears at 5.05 seconds. At 60,000 preparation
-takes about 3.98 seconds. At 1,000 instructions/second preparation takes about
-239 seconds; at 200 it takes about 1,192 seconds. These low rates are compatible
+At 50,000 instructions/second preparation takes about 3.34 emulated seconds; the
+first complete native JAXE farm appears at 5.03 seconds. At 60,000 preparation
+takes about 2.78 seconds. At 1,000 instructions/second preparation takes about
+167 seconds; at 200 it takes about 832 seconds. These low rates are compatible
 but impractical. The five-second minimum overlaps preparation and never restarts
 when preparation finishes. Reset rebuilds caches without a splash wait.
 
@@ -118,15 +118,15 @@ volume on a device have not been verified.
 | Startup tile buffer | 2,048 |
 | Total mutable program state, including startup tiles | 6,372 |
 
-Executable code ends at `$0fc0`; calls and jumps remain within 12-bit reach.
-Read-only textures and color-difference tables use long-I addresses above 4 KiB.
+Executable code ends at `$0f9a`; calls and jumps remain within 12-bit reach.
+Read-only flat masks and color-difference tables use long-I addresses above 4 KiB.
 The build checks every map boundary and allocation, executable reach and the
 64 KiB limit. Tests guard code execution, mutable writes, sprite reads and stack
 depth. Emulator-owned display, audio, interpreter stack and font storage are
 separate from the mutable program-state total.
 
 A fixed profile measured 134,144 instructions for 4,096 terrain reads and
-632,496 for 2,048 flips including color updates. A 5,000-cycle one-worker workload
+632,832 for 2,048 flips including color updates. A 5,000-cycle one-worker workload
 used about 5.25 million active instructions, excluding intentional timer waits.
 A broad forced collapse used about 6.37 million instructions, or 127 emulated
 seconds at 50,000/second. Larger collapses and dense populations remain expensive;
