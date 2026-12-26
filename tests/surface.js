@@ -3,20 +3,19 @@ const {machine}=require('./runner'),assert=require('assert');
 const target=process.argv[2]||'chip8';
 const dx=[0,-1,1];
 function heights(m){return Array.from({length:m.cfg.WIDTH},(_,x)=>{for(let y=0;y<m.cfg.HEIGHT;y++)if(m.bit(x,y))return y;return m.cfg.HEIGHT;});}
-function settle(m){let n=0,soil=m.soil();while(m.get('mode')){m.step();m.runTo('iteration');assert(++n<200000,'surface settlement did not terminate');assert.equal(m.soil(),soil,'soil changed between scheduler steps');}return n;}
+function settle(m){let n=0,soil=m.soil(),last=m.get('ground-level');while(m.get('mode')){m.step();m.runTo('iteration');assert(++n<200000,'surface settlement did not terminate');assert.equal(m.soil(),soil,'soil changed between scheduler steps');const ground=m.get('ground-level');if(ground!==last){assert(m.get('collapse-bottom')>0,'ground changed without moved terrain');const center=m.get('center');m.e.v[8]=center;m.call('ground-at');assert.equal(ground,m.e.v[9],'ground does not match the first occupied center cell');last=ground;}}if(m.cfg.target==='megachip')assert.equal(m.get('sky-level'),m.get('ground-level'));return n;}
 function place(m,x,j=0){
  const {cfg,e}=m,sx=(x+cfg.WIDTH/2+j%8)&cfg.XM,sy=cfg.HEIGHT-1-j%3;
  assert(m.bit(sx,sy),'excavation source must exist');
  [sx,sy,0,255].forEach((v,k)=>e.m[cfg.labels.ants+k]=v);m.set('population',4);
  e.v[6]=sx;e.v[7]=sy;e.v[8]=x;e.v[14]=0;
  const before=m.soil(),ground=m.get('ground-level'),map=Buffer.from(e.m.slice(cfg.labels.terrain,cfg.labels['terrain-end']));m.call('drop-found');
- assert.equal(e.v[0],1);assert.equal(m.soil(),before);
+ assert.equal(e.v[0],1);assert.equal(m.soil(),before);assert.equal(m.get('ground-level'),ground,'deposit directly changed ground');
  const added=[];for(let y=0;y<cfg.HEIGHT;y++)for(let xx=0;xx<cfg.WIDTH;xx++)if(m.bit(xx,y)&&!(map[y*cfg.ROW_BYTES+(xx>>3)]&(128>>(xx&7))))added.push([xx,y]);
  assert.equal(added.length,1);const [lx,ly]=added[0];
  assert.equal(m.get('mode'),1);assert.equal(m.get('surface-active'),1);
  assert.equal(m.get('center'),lx);assert.equal(m.get('floor'),Math.min(cfg.HEIGHT,ly+2));
  const iterations=settle(m);
- assert(m.get('ground-level')<=ground,'ground moved downward');
  return iterations;
 }
 for(const quirks of [false,true]){
@@ -59,7 +58,6 @@ for(const quirks of [false,true]){
   assert.equal(m.get('mode'),1,'every deposit must queue collapse');
   assert.equal(m.get('surface-active'),1);
   total+=settle(m);
-  if(landing>cfg.GROUND)assert.equal(m.get('ground-level'),cfg.GROUND,'deep landing lowered ground');
  }
  // A grain can continue into a lower valley rather than stopping at the first cone floor.
  const valley=x=>{const d=Math.min(x,cfg.WIDTH-x);return Math.min(cfg.HEIGHT-3,cfg.GROUND+Math.min(d,6));};

@@ -7,6 +7,7 @@ function expectedFrame(m){const {cfg,e}=m,pixels=new Uint8Array(e.m.slice(cfg.la
  const x=a[0]===0?0:a[0]>125?250:a[0]*2-2,y=a[1]===0?0:a[1]>93?186:a[1]*2-2;
  const base=cfg.labels['mega-ants']+(m.get('tick')&1)*288+(a[2]&7)*36;
  for(let row=0;row<6;row++)for(let col=0;col<6;col++){const p=e.m[base+row*6+col];if(p)pixels[(y+row)*256+x+col]=p;}
- }return pixels;}
+ }
+ return pixels;}
 function checkDisplay(m){checkTerrain(m);assert.deepStrictEqual([...m.e.mega.front],[...expectedFrame(m)],'Mega presented frame differs from terrain and sprites');}
 module.exports={color,checkTerrain,checkDisplay,expectedFrame};

@@ -33,7 +33,8 @@ for(let i=0;i<limit;i++){
   }
   checkDisplay();
   const signature=JSON.stringify(m.ants())+m.get('mode')+m.get('row')+m.get('column');
-  stagnant=signature===lastSignature?stagnant+1000:0;lastSignature=signature;maxStagnant=Math.max(maxStagnant,stagnant);assert(stagnant<20000,'no simulation progress');
+  stagnant=signature===lastSignature?stagnant+1000:0;lastSignature=signature;maxStagnant=Math.max(maxStagnant,stagnant);
+  assert(stagnant<20000,`no simulation progress at ${i}: ants=${JSON.stringify(m.ants())} ground=${m.get('ground-level')} mode=${m.get('mode')} row=${m.get('row')} column=${m.get('column')}`);
  }
  if(i%20000===0)console.log(target,i,'workers',count,'slides',slides);
 }

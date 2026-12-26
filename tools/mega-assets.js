@@ -2,11 +2,11 @@
 const fs=require('fs');
 function assets(splash){
  const palette=Array.from({length:64},()=>[255,0,0,0]);
- palette[1]=[255,135,206,235];palette[2]=[255,0,0,0];palette[4]=[255,229,57,53];palette[5]=[255,125,25,22];palette[6]=[255,255,140,115];
+ palette[1]=[255,135,206,235];palette[2]=[255,59,36,22];palette[4]=[255,229,57,53];palette[5]=[255,125,25,22];palette[6]=[255,255,140,115];
  for(let depth=0;depth<9;depth++)for(let tone=0;tone<4;tone++)palette[16+depth*4+tone]=[255,150-depth*5+tone*2,100-depth*4+tone*2,60-depth*3+tone];
  for(let j=0;j<4;j++)palette[52+j]=[255,184+j*10,132+j*9,75+j*6];
  const pcm=(reloads)=>{
-  const rate=16000,noteSamples=1584,pcm=[];for(const reload of reloads){const frequency=146539.3/(256-reload);for(let j=0;j<noteSamples;j++){const phase=(j*frequency/rate)%1,edge=Math.min(1,j/36,(noteSamples-1-j)/36);pcm.push(Math.round(128+edge*(phase<.25?-12:4)));}}
+  const rate=16000,noteSamples=900,pcm=[];for(const reload of reloads){const frequency=146539.3/(256-reload);for(let j=0;j<noteSamples;j++){const phase=(j*frequency/rate)%1,edge=Math.min(1,j/36,(noteSamples-1-j)/36);pcm.push(Math.round(128+edge*(phase<.25?-12:4)));}}
   return [rate>>8,rate&255,pcm.length>>16,(pcm.length>>8)&255,pcm.length&255,0,...pcm];
  };
  const atlas=[];

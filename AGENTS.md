@@ -239,8 +239,9 @@ The latest user instruction overrides the Phase 3 texture and RGB palette above
 for the current XO build: **no texture anywhere**, black sky, solid dark-gray
 tunnels, solid light-gray soil and white ants. Match JAXE's existing Default theme
 using indices 0 (sky), 1 (ants), 2 (soil), 3 (tunnels). Octo/C-Octo presets and the
-local preview must agree. Keep simulation and the two monochrome ROMs unchanged.
-Mega color/sprites/PCM are implemented below; meshing was replaced by the user-approved pixel-scaler fallback.
+local preview must agree. XO presentation-only changes keep the shared logic
+unchanged. Mega color/sprites/PCM are implemented below; meshing was
+replaced by the user-approved pixel-scaler fallback.
 
 
 ### Numbered build artifacts
@@ -258,7 +259,7 @@ caching is recorded in InfiniPlay's roadmap; do not implement its fix here.
 
 The user requested a 64×32 simulation for **both SUPER-CHIP and XO-CHIP**, rendered
 at 128×64. Room geometry and birth/aging probabilities remain in logical cells;
-population caps stay 32 and 48. Original CHIP-8 remains unchanged. A ROM-side
+the worker record capacities are 12 and 48. Original CHIP-8 remains 64×32. A ROM-side
 neighbor-aware smoother was tested but made a large collapse about 21× slower
 than pixel scaling and exceeded SUPER-CHIP's 4 KiB budget. Use the requested fast
 2× pixel-scaler fallback; do not claim the shipping renderer smooths edges.
@@ -276,11 +277,13 @@ Termux temporary directory at the user's request. Continue work from this tree.
 Mega uses native palette/sprite/PCM instructions, a 1,536-byte logical map,
 63 four-byte workers and a persistent indexed 256×192 terrain image. Rooms are
 5×3 logical cells for this larger world. Eight sprite directions and two 6×6
-frames are separate from the two-cell collision body. Preserve the previous
-three ROM bytes for Mega-only changes. Mega starts sound enabled, with F mute
+frames are separate from the two-cell collision body. Shared simulation changes
+update all four ROMs; keep target-only presentation changes inside the appropriate
+build-time section. Mega starts sound enabled, with F mute
 preserved across reset. **Only spawn and despawn cues are requested; no win tone.**
-PCM adapts the original VMU's ascending/descending Timer 1 patterns. Explicitly
-stop voices for legacy one-shot compatibility, including on pause/mute/reset.
+PCM adapts the original VMU's ascending/descending Timer 1 patterns. Keep the
+clips short enough to fit below the framebuffer; Mega playback uses its native
+one-shot command, while mute and reset issue the stop command.
 
 InfiniPlay's JAXE has no Mega support; do not claim a JAXE launch tests Mega.
 Use Cadmium generic Mega or the numbered local Mega HTML preview. Bare
@@ -306,80 +309,39 @@ natural population growth/aging and PCM over 15 emulated minutes. Keep native
 checks distinct from on-device acceptance.
 
 
-### Settling deposited soil (build 17)
+### Shared simulation maintenance
 
-The user requested terrain-derived ground height after collapse and a local
-collapse at each newly deposited grain's column. This overrides the original
-VMU's unrelaxed top deposition. Keep the shared gravity/conservation kernel.
-`ground-level` caches the focused column's first solid cell (HEIGHT if empty),
-not a global average or the original GROUND rendering horizon. Refresh it after
-every completed collapse. Local cones extend two rows below the new grain so
-diagonal falls fit the existing narrowing cone; follow unsupported neighboring
-surface grains downhill. Bound work between input polls, handle empty/bottom
-columns and horizontal wrapping, and conserve soil. Run `tests/surface.js` for
-all targets plus the simulation/rendering suites. The user explicitly requested
-opening the numbered Mega ROM with `xdg-open` when this change is complete.
+Keep terrain, worker behavior and collapse rules shared across targets. Place
+architecture-specific memory access, rendering, sound and startup in build-time
+sections. For current ground, surface, target and aging behavior, use the
+authoritative rules below and [docs/engine.md](docs/engine.md); do not follow
+superseded milestone notes.
 
 
-### Dynamic ant targets and below-ground deposits (build 19)
+### Current shared surface and ground behavior
 
-Ants' tunnel/room target depth begins at `max(0, ground-level - 2)` rather than
-initial GROUND, preserving the existing depth spacing and bottom clamp. This
-uses the same settled focused-column reference described above. Recompute target
-coordinates from packed records on every update so existing targets follow it.
-The user clarified this applies to ants' tunnels and rooms, not a pile-height cap.
-If a deposited pixel lands strictly below the current ground-level reference
-(larger Y), transfer the soil normally but do not trigger a collapse or replace
-that reference. Equal-height or higher landings still trigger local settling.
-Keep downhill continuation of an already active surface collapse intact.
-Verify both boundaries with `tests/surface.js` and dynamic targets with
-`tests/targets.js` on all four architectures.
+Ground begins at the configured initial row. A successful soil deposit completes
+its own fall, then always queues local settling, including for underground
+landings. Depositing a grain alone does not change ground. After each completed
+collapse row iteration that moved terrain, scan the collapse-center column from
+top to bottom and set ground to its first occupied cell. If the column is empty
+or only has soil on the bottom screen row, retain the previous value. A sweep
+that moved no soil does not update ground. Mega repaints the affected sky/ground
+band immediately when this value changes.
 
+Normal workers may excavate surface dirt but not open sky. Their tunnel and room
+target depth follows the first dirt cell in the target column plus two rows,
+falling back to shared ground plus two for an empty column. Room excavation
+completes the full room shape. No corpse, carrying or body-disposal behavior is
+part of the current simulation.
 
-### Complete each grain's fall before collapse decisions (build 23)
+Original CHIP-8 and Mega-Chip additionally scan one logical X column per normal
+colony cycle, covering the full width every 64 and 128 ticks respectively. A
+loose topmost grain starts the same local collapse and neighbor continuation,
+which must settle before scanning resumes. SUPER-CHIP and XO-CHIP use the
+per-deposit settling path without that background scan.
 
-Device testing found that deposits appeared to stop at ground level. The old
-single-grain path stopped at the first vertical support, leaving diagonal
-movement to the terrain-collapse pass. Resolve the grain's own gravity first:
-prefer empty space below, then try both downward diagonals in random order,
-wrap horizontal edges, and stop at support or the bottom. Only then compare its
-final Y with ground-level to decide whether to queue a local collapse. An
-underground landing must change only the source and final destination cells,
-conserve soil and preserve the ground reference. Run `tests/drops.js` on all
-four targets; retain the surface/target and simulation suites. Mega shares its
-page-address helper between ordinary map access and collapse, preserving V1
-and returning the byte offset in V2; verify every terrain page and both I quirks.
-
-
-### Ground reference and blue-sky boundary (build 23)
-
-The user clarified that ground level is updated from the **lowest landing point
-of the completed collapse only if its Y is less than the current ground level**.
-This overrides the earlier focused-column height rule. Accumulate the maximum
-landing Y across all sweeps and continuation cones, include the deposited grain,
-and commit `min(old ground, deepest landing)` only when the operation completes.
-An ordinary collapse with no moved grain leaves the reference unchanged. Keep
-that reference separate from per-column surface probes and the local scan bound.
-Ant targets still start at ground minus two; below-ground final deposits still
-skip the collapse trigger. Mega's blue/black empty-space boundary uses this same
-reference. Repaint only rows between the previous and new boundary, polling
-controls during repaint; do not change logical terrain. `tests/ground.js` covers
-multi-sweep depth, monotonic reference, pixels on both sides of the shared sky
-boundary and target recovery when an occupied deposit rejects excavation.
-
-
-Mega now omits unused monochrome overlay state and XO color scratch, allowing
-six 16-row framebuffer groups to remain in the final build. Keep controls polled
-during the sky row-band refresh. The low Mega state is 52 bytes; code ends at
-`$0ffa`. Do not reintroduce unused fields without checking 12-bit code reach.
-
-
-### Every deposit triggers settling (build 24)
-
-The user removed the below-ground exemption. After every successful completed
-grain fall/transfer, queue the local collapse unconditionally, including at
-underground landings. This overrides all earlier instructions to suppress that
-trigger below ground. Keep the build-23 deepest-landing ground update, ant target
-offset, sky boundary and occupied-landing rejection/recovery rules. Test below,
-at and above ground; underground settling must conserve soil, terminate and
-leave ground unchanged when its deepest landing is below the reference.
+Keep logical terrain independent from the display. Every target must preserve
+soil, terminate settling, and pass ground, surface, target, room and digging
+oracles under both shift/load-store quirk profiles. Mega must repaint its sky
+boundary correctly after rising and falling ground updates.

@@ -29,7 +29,7 @@ so it can reach an underground shaft bottom without collapsing other terrain. Se
 
 The VMU uses its LCD as terrain, 64 scalar scratch bytes, 84 ant bytes at bank-1 $40–$93, row caches at $94–$a5, and BIOS flash staging at $7c–$ff. CHIP-8 has no framebuffer read instruction or VMU flash BIOS. This port uses an independent packed terrain bitmap and four-byte records `[x,y,age/phase/tail,target]`, with XOR overlays for monochrome displays. Ant rendering updates the body difference: a stationary worker needs no drawing, and an adjacent move changes only its old tail and new head. Falling grains use a two-row sprite, with individual points at the horizontal seam for clipping compatibility. Simulation scratch and terrain never alias executable instructions.
 
-The 64×32 world widens the original 48×32 world. The original three targets simulate 64×32 logical cells. Mega simulates 128×96 and displays 256×192 with 2× scaling; it expands near-target rooms to 5×3 logical cells for the larger world. SUPER-CHIP and XO draw those cells at 128×64 using exact 2×2 blocks, so chamber, ant and birth-room proportions agree across targets. The larger-display targets retain higher population caps. See [the resolution and spawning measurements](scaling.md). Original 16-way headings are derived on demand; the stored state retains two age bits, three fractional-phase bits and three tail-direction bits.
+The 64×32 world widens the original 48×32 world. The original three targets simulate 64×32 logical cells. Mega simulates 128×96 and displays 256×192 with 2× scaling; it expands near-target rooms to 5×3 logical cells for the larger world. SUPER-CHIP and XO draw those cells at 128×64 using exact 2×2 blocks, so chamber, ant and birth-room proportions agree across targets. The larger-display targets have their own worker record capacities. See [the resolution and spawning measurements](scaling.md). Original 16-way headings are derived on demand; the stored state retains two age bits, three fractional-phase bits and three tail-direction bits.
 
 Each iteration schedules one worker update, a cached-byte chunk of at most eight source cells. An aligned empty source byte may skip eight cells in one call. Full-top scans process one column per iteration. This bounds expensive terrain work and avoids the VMU's all-workers-per-frame deadline and birth-throttle mechanism. A rejected soil landing defers excavation until the next eligible tick, instead of an unbounded retry loop. Classic CHIP-8 has no equivalent VMU save slots or exit-save BIOS; persistence is left to emulator save states. Direct worker steering and VMU menu/audio assets are outside this autonomous-port UI. The original splash bitmap is reused at cold startup.
 
@@ -65,14 +65,15 @@ Timer 1 reload sequences. Spawn/despawn are the only Mega sound events. See
 [the Mega implementation and independent native checks](megachip.md).
 
 
-Build 23 supersedes the focused-column ground update: use the deepest landing
-across the completed collapse only if it has a smaller Y than the current ground
-reference. Mega's empty-sky/underground boundary and worker target depths follow
-this shared value. Source terrain, worker records and physics remain separate
-from the renderer's cached sky boundary. The original VMU checkout is unchanged.
+## Current behavior in the CHIP-8 family port
 
+The current port updates ground after each completed collapse row iteration
+that moved soil. It scans the collapse-center column from top to bottom and
+uses the first occupied cell. Empty columns and bottom-only columns retain the
+previous value. Every successfully deposited grain falls to support and starts
+local settling, including underground landings; the deposit itself does not
+change ground. Worker targets follow the first dirt cell in their own column,
+with the shared ground plus two as the empty-column fallback. See
+[the engine behavior guide](engine.md) and [surface details](surface.md).
 
-Build 24 removes the below-ground exemption: every successful deposit starts
-local settling, after the grain's full fall. The deepest-landing ground update
-and shared Mega sky boundary remain unchanged. This supersedes the historical
-build-19/build-23 trigger threshold described above.
+The original VMU checkout remains unchanged.

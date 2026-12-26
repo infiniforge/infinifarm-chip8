@@ -54,19 +54,19 @@ Timer 1 patterns: ascending reload values `$c0,$c8,$d0` for spawn, descending
 `$d8,$d0,$c8` for despawn. The nominal VeMUlator clock gives approximately
 2,290/2,617/3,053 Hz and 3,663/3,053/2,617 Hz. Their quarter-period duty shape,
 quiet amplitude and short attacks/releases are rendered at build time as 16 kHz
-unsigned 8-bit PCM. Three roughly 99 ms notes make each cue 297 ms long. These
+unsigned 8-bit PCM. Three 56.25 ms notes make each cue about 169 ms long. These
 are approximations of the VMU emulator's timing, not measured physical-VMU audio.
 
-The ROM uses Mega's one-shot command and explicitly stops voices after a short
-timer countdown for older players that loop PCM regardless of that flag. Pause,
-mute and reset stop playback. A newer event replaces an older voice. Audio and
-visual variation consume no simulation random values.
+The ROM uses Mega's one-shot command. Mute and reset stop playback; a newer
+event replaces an older voice. Audio and visual variation consume no simulation
+random values.
 
 ## Simulation and drawing
 
 The compact terrain bitmap is 1,536 bytes. Four-byte records retain targets,
 age/phase and tail heading, with capacity for 63 workers: 252 record bytes fit
-the shared eight-bit population/cursor scheme. Mega excavates 5×3 logical rooms
+the shared eight-bit population/cursor scheme. Mega excavates all 15 cells in
+5×3 logical rooms
 to suit the larger world. The existing 3×3 birth check, 4×4 collapse trigger,
 birth probability, aging, last-worker protection, soil conservation, wrapped X,
 trapped excavation and progressive cone kernel remain shared. Vertical target
@@ -74,7 +74,7 @@ spacing scales by three from the original 32-row world and clamps to row 95.
 
 Each changed logical cell updates just its four indexed framebuffer bytes.
 Coordinate-derived brown shades darken with depth. Sky is light blue, tunnels
-are black, and the ROM loads its RGB palette directly; it does not depend on a
+are dark brown (#3B2416), and the ROM loads its RGB palette directly; it does not depend on a
 frontend's fixed themes. Ants use eight orientations and two 6×6 sprite frames
 with red bodies, darker legs and brighter heads. Sprites are visual overlays;
 collision still uses the original logical two-cell body. Sprite origins clamp
@@ -104,7 +104,7 @@ field appears in one native blit, rather than crawling down the display.
 | Logical terrain | 1,536 |
 | Persistent indexed image, reused from splash storage | 49,152 |
 | Total mutable program state | 50,992 |
-| Two read-only PCM payloads | 9,504 + two 6-byte headers |
+| Two read-only PCM payloads | 5,400 + two 6-byte headers |
 
 Program code remains below 4 KiB for standard call/jump reach. Palette, PCM,
 sprites, records and terrain follow; the indexed image starts at `$4000`. The
@@ -116,7 +116,8 @@ are additional emulator-owned memory.
 Mega is neither SUPER-CHIP nor XO bytecode. It uses `0011`, `01NN`, `02NN`,
 `03NN`, `04NN`, `0601`, `0700` and Mega sprite/presentation semantics. The older
 three target ROMs remained byte-identical to milestone `a0fb18d` during the
-Mega-only milestone. Build 17 changes shared surface physics on all targets.
+Mega-only milestone. Later shared simulation changes intentionally update all
+four targets.
 
 ## Verification
 
@@ -183,9 +184,12 @@ These are native-core results, not Android Activity screenshots or speaker tests
 
 ## Build 17 surface update
 
-[Local surface settling](surface.md) uses the same compact terrain map. Executable
-code ended at `$0ffc` in build 17; the current build ends at `$0ff0` (16 bytes
-below the call/jump boundary). To fit the shared
+[Local surface settling](surface.md) uses the same compact terrain map. The
+background surface scan checks one logical column per colony cycle and makes a
+full pass every 128 ticks; each discovered loose surface area settles before
+the scan resumes. Executable
+code ended at `$0ffc` in build 17. The current build ends at `$0ed6`, leaving
+298 bytes below the call/jump boundary. To fit the shared
 physics, framebuffer addressing now selects one of six 16-logical-row groups
 and adds the remaining row/column offset; framebuffer and asset locations are
 unchanged. Rendering checks cover the 15/16 and 79/80 row boundaries.
@@ -193,11 +197,12 @@ The older verification report above describes its original milestone, not the
 new surface algorithm. Fresh build 17 evidence is in [surface verification](surface-verification.json).
 
 
-Build 19 also applies [dynamic ground-minus-two ant targets](surface.md) and
-suppresses a new local-collapse trigger for deposits below the current ground
-reference. Spawn/despawn PCM now share initialization code to keep the executable
-below `$1000`; samples, pitches, timing and mute behavior are unchanged. The
-build 17 verification report remains historical; see [build 19 results](targets-verification.json).
+Build 19 historically introduced dynamic ground-relative ant targets and
+suppressed local collapse for deposits below ground. That exemption was later
+removed: every successful deposit now starts settling. Spawn/despawn PCM now
+shares initialization code; current clips use 900 samples per note, so each
+three-note cue is about 169 ms. The build 17 verification report remains
+historical; see [build 19 results](targets-verification.json).
 
 
 Build 20 completes [single-grain falls](surface.md) before testing the collapse
@@ -208,17 +213,18 @@ the requested byte offset for cached-byte writes. See [build 20 verification](dr
 
 
 
-## Current surface and sky behavior — build 24
+## Current surface and sky behavior
 
-See [the complete ground/deposition rules](surface.md). The deepest landing of a
-completed collapse can raise the shared ground reference; it never lowers it.
-Worker targets begin two cells above that reference. A grain finishes its own
+See [the complete ground/deposition rules](surface.md). After each completed collapse row iteration that moved soil, the shared ground
+reference becomes the first dirt cell below sky at the collapse center. Worker
+targets follow the first dirt cell in their target column, with the shared
+reference plus two as the empty-column fallback. A grain finishes its own
 vertical/diagonal fall, then always triggers local settling. Underground landings
-are included; the old ground-level exemption is removed. Mega's blue/black empty-space
+are included; the old ground-level exemption is removed. Mega's blue/dark-brown empty-space
 boundary follows the same reference, refreshing only the intervening row band.
 
 Unused monochrome overlay and XO scratch fields are omitted on Mega. The low
-state is 52 bytes; executable code ends at `$0ff0`, with 16 bytes of headroom.
+state is 52 bytes; executable code ends at `$0ed6`, with 298 bytes of headroom.
 Framebuffer addressing retains six 16-logical-row groups, adding `255 + 255 + 2`
 per row within the group. Reduced texture arithmetic preserves the same low two
 color bits. Current preparation/first-farm timing is 5.98/6.02 simulated seconds

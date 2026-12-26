@@ -1,7 +1,7 @@
 # XO-CHIP milestone
 
 The XO ROM runs the shared 64×32 simulation, rendered at 128×64 with two display planes, four
-palette indices and capacity for 48 four-byte workers. Terrain remains a
+palette indices and capacity for 48 four-byte worker records. Terrain remains a
 256-byte collision map. Rendering and sound do not consume simulation
 randomness or change terrain rules. Mega-Chip is implemented separately; see [its notes](megachip.md).
 
@@ -12,8 +12,8 @@ randomness or change terrain rules. Mega-Chip is implemented separately; see [it
 
 `./build.sh all` builds the original CHIP-8, SUPER-CHIP and XO-CHIP ROMs offline
 with the vendored Octo compiler. Node.js 18+ and a POSIX shell work in Termux.
-Original CHIP-8 remains byte-identical to `5d93ccd`; SUPER-CHIP now shares the
-64×32 simulation and 2× display scaling. See [the scaling decision](scaling.md).
+The original CHIP-8 remains 64×32; SUPER-CHIP shares that logical grid and uses
+2× display scaling. See [the scaling decision](scaling.md).
 
 Use an XO-CHIP interpreter with 64 KiB memory, long-I addressing, both display
 planes, programmable audio and pitch support. Use about
@@ -39,7 +39,15 @@ layout those CHIP-8 keys are W, X and V. The local preview also accepts literal
 
 The user's revised presentation uses solid shades with **no texture anywhere**.
 This replaces the original sky-blue/brown/red palette and procedural texture
-request for the current XO build. Logical terrain and ant behavior are unchanged.
+request for the current XO build. XO's visual presentation does not alter the
+logical terrain map.
+
+XO renders empty cells above the live shared `ground-level` as black and empty
+cells at or below it as dark gray. Soil is light gray on either side of the
+boundary, and ant pixels are white. Terrain updates choose the changed plane
+from the cell's side of `ground-level`; ant overlays choose the plane needed to
+keep the visible ant white over either sky or tunnel. This reference changes
+only after moved collapse rows and does not alter collision terrain.
 
 The index is `plane1 + 2 × plane2`. XO instructions cannot assign RGB values.
 InfiniPlay's JAXE **Default** theme already supplies these exact four shades, so
@@ -104,14 +112,14 @@ volume on a device have not been verified.
 
 | Allocation | Bytes |
 | --- | ---: |
-| ROM loaded at `$0200` through `$133d` | 4,414 |
-| Low scalar state, rendering/collapse scratch and alignment | 58 |
+| ROM loaded at `$0200` through `$2327` | 8,504 |
+| Low scalar state, rendering/collapse scratch and alignment | 54 |
 | 48 ant records | 192 |
 | Logical terrain | 256 |
 | Logical ant mask | 256 |
-| Total mutable program state | 762 |
+| Total mutable program state | 758 |
 
-Build 24 executable code ends at `$0f80`; calls and jumps remain within 12-bit reach.
+Build 100 executable code ends at `$0f12`; calls and jumps remain within 12-bit reach.
 The build checks map and ant allocations, executable reach and the 64 KiB limit.
 Tests guard writes, reads, instruction compatibility and stack depth. The mutable
 state total excludes emulator-owned display, interpreter, font and stack storage.
@@ -139,7 +147,9 @@ and both clipping profiles. An independent oracle compares all 8,192 physical
 pixels and the logical ant mask against terrain and body records, including every
 batch of a forced seam-crossing collapse. The 100,000-iteration seed-731 run
 observed 34 births, 30 retirements and 40 collapses while conserving 1,393 soil
-cells. A separate 10,000-iteration 48-worker fixture exercises every record.
+cells. That is historical build-24 data. Build 100's seed-731 run observed 9
+births and 9 retirements over 100,000 scheduler iterations. A separate
+10,000-iteration 48-worker fixture exercises every record.
 
 Native JAXE testing matches completed physical frames, observes worker movement
 and captures nonzero PCM only while unmuted. Native frame callbacks can occur

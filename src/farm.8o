@@ -23,7 +23,6 @@
 :macro put A { i := A save v0 }
 :macro shr A { A >>= A }
 :macro shl A { A <<= A }
-
 # The jump skips this app-owned signature. Hosts can select an appropriate
 # instruction budget without accelerating unrelated CHIP-8 programs.
 : identity 73 70 65 82 77 56 1
@@ -39,10 +38,12 @@
 : clear-globals
 #if mega
 #else
+#if scaled
 : preparing 0
 #endif
-: dig-offset 0
+#endif
 : population 0
+
 : cursor 0
 : tick 0
 : mode 0
@@ -75,21 +76,14 @@
 : sound-last 255
 #endif
 #if mega
-#else
-: xo-delta1 0
-: xo-delta2 0
-: xo-draw1 0
-: xo-draw2 0
-#endif
-#if mega
 : debris-x 0
 : debris-y 0
 : debris-live 0
-: mega-frames 0
-: sound-left 0
-: sound-delay 0
 #endif
 : ground-level 0
+#if xo
+: display-ground 0
+#endif
 : surface-active 0
 : surface-probe 0
 : collapse-bottom 0
@@ -128,29 +122,32 @@
  v8 := 0
  loop
   v0 := 0
-  idx clear-globals i += v8 save v0
+  i := clear-globals i += v8 save v0
   v8 += 1
   if v8 != CLEAR_SIZE then
  again
  v0 := GROUND put ground-level
+#if xo
+ put display-ground
+#endif
 #if mega
  put sky-level
 #endif
- # Fill sixteen packed bytes per instruction. The row cursor stays in RAM
- # while all sixteen V registers hold the same byte pattern.
- v0 := 0 put row
+ # Initialize the map row by row while the splash remains visible.
+ v9 := 0
  loop
   startup-clock
-  get row v9 := v0
-  v0 := 0 row-address
-  v0 := 0
-  if v9 >= GROUND then v0 := 255
-  v1 := v0 v2 := v0 v3 := v0 v4 := v0 v5 := v0
-  v6 := v0 v7 := v0 v8 := v0 v9 := v0 va := v0
-  vb := v0 vc := v0 vd := v0 ve := v0 vf := v0
-  save vf
-  get row v0 += INIT_ROWS put row
-  if v0 != HEIGHT then
+  v8 := 0
+  loop
+   v0 := v8 row-address
+   v0 := 0
+   if v9 >= GROUND then v0 := 255
+   save v0
+   v8 += 1
+   if v8 != ROW_BYTES then
+  again
+  v9 += 1
+  if v9 != HEIGHT then
  again
 #if mega
 #else
@@ -162,7 +159,7 @@
 #if mega
  mega-prepare
 #else
-#if scaled
+#if xo
  render-prepare
 #endif
 #endif
@@ -203,9 +200,8 @@
 #endif
  v0 := 0 put preparing
  initial-holes
- vc := 0 vd := 255 ve := 0 draw-ant
+ vc := 0 draw-ant
 #endif
- v0 := 0 put cursor
 : iteration
  controls
  get restart
@@ -236,12 +232,15 @@
  # Pixel XORs commute; only the final body difference needs drawing.
 #if mega
 #else
- idx old-record save v2
+ i := old-record save v2
  v0 := 0 put retired
 #endif
  worker
  pack
+#if mega
+#else
  draw-update
+#endif
  get cursor
  v0 += 4
  v1 := v0
@@ -262,6 +261,15 @@
   get mode
   if v0 == 0 then habitat
  end
+#if chip8
+ get mode
+ if v0 == 0 then surface-pass-step
+#else
+#if mega
+ get mode
+ if v0 == 0 then surface-pass-step
+#endif
+#endif
 #if mega
  mega-present
 #endif
@@ -271,9 +279,6 @@
   v0 := delay
   if v0 != 0 then
  again
-#if mega
- mega-sound-clock
-#endif
  v0 := 3
  delay := v0
  jump iteration
@@ -295,13 +300,11 @@
  va := { WIDTH / 2 }
  vb := { GROUND + 6 * (HEIGHT / 32) }
  v8 := va v9 := GROUND
- v5 := vb v5 += { 2 * (HEIGHT / 32) }
  loop
   initial-cell
   v9 += 1
-  if v9 <= v5 then
+  if v9 != { GROUND + 8 * (HEIGHT / 32) + 1 } then
  again
- v9 := v5 v9 += 1
  v6 := 2
  loop
   v8 := va v8 += 255 v7 := 3
@@ -365,11 +368,10 @@
  if v0 key begin
   v2 := 1
   if v1 == 0 begin
-   get muted v3 := 1 v0 ^= v3 put muted native 0x700 v0 := 0 put sound-left
+   get muted v3 := 1 v0 ^= v3 put muted native 0x700
   end
  end
  v0 := v2 put mute-latch
- mega-sound-clock
 #endif
  return
 
@@ -424,10 +426,7 @@
  v0 &= v1
  return
 : flip
- address
- load v0
- v0 ^= v1
- address-save
+ toggle
 #if mega
  v0 := v1 mega-update-byte
 #else
@@ -443,7 +442,6 @@
  address
  load v0
  v0 ^= v1
- jump address-save
 : address-save
  v3 := v0
 : store-pixel
@@ -452,20 +450,24 @@
  save v0
  return
 
+: step-vector
+ idx steps i += v2 i += v2 load v1
+ return
+: candidate
+ v0 := v4 put direction
+ v2 := v4
+ jump neighbor
 : tail
- v2 := vc
- v0 := 7
- v2 &= v0
- idx dx i += v2 load v0
- v8 := va
- v8 -= v0
- v0 := XM v8 &= v0
- idx dy i += v2 load v0
- v9 := vb
- v9 -= v0
+ v2 := vc v2 += 4
+: neighbor
+ v0 := 7 v2 &= v0
+ step-vector
+ v8 := va v8 += v0 v0 := XM v8 &= v0
+ v9 := vb v9 += v1
  return
 : draw-ant
 #if mega
+: draw-update
  return
 #else
  v8 := va v9 := vb
@@ -487,15 +489,15 @@
 # Retirement removes the old body; the compacted last body stays on screen.
 # Clobbers scratch/head registers after pack; the next iteration unpacks anew.
 #endif
-: draw-update
 #if mega
- return
 #else
+: draw-update
  get retired
  if v0 != 0 begin
   idx old-record load v2
   va := v0 vb := v1 vc := v2
-  jump draw-ant
+  draw-ant
+  return
  end
  idx old-record load v2
  if va == v0 begin
@@ -531,7 +533,6 @@
 #endif
 #endif
  return
-
 #endif
 # Returns 1 if another ant occupies candidate v8/v9; clobbers v0..v5.
 : occupied
@@ -544,11 +545,9 @@
     if v5 == v9 then jump occupied-yes
    end
    v0 := 7 v2 &= v0
-   idx dx i += v2 load v0
-   v3 -= v0
+   step-vector
+   v3 -= v0 v5 -= v1
    v0 := XM v3 &= v0
-   idx dy i += v2 load v0
-   v5 -= v0
    if v3 == v8 begin
     if v5 == v9 then jump occupied-yes
    end
@@ -557,6 +556,7 @@
   get population
   if v4 < v0 then
  again
+: return-zero
  v0 := 0
  return
 : occupied-yes
@@ -589,8 +589,7 @@
   v9 += 1
   read
   if v0 != 0 begin
-   v4 := random 2
-   v4 += 255
+   v4 := random 2 v4 += 255
    v8 += v4 v0 := XM v8 &= v0
    read
    if v0 != 0 begin
@@ -605,11 +604,12 @@
   end
  again
 : drop-rest
- v0 := ve put dig-offset
+ # Workers only dig outside collapse mode, so the chunk counter is scratch.
+ v0 := ve put remaining
  ve := 255
  occupied
  v2 := v0
- get dig-offset ve := v0
+ get remaining ve := v0
  if v2 != 0 then jump dig-failed
  if v8 == v6 begin
   if v9 == v7 then jump dig-failed
@@ -627,12 +627,18 @@
  v8 := v6 v9 := v7
  v0 := 0 return
 : dig-ready
+ v6 := v9
+ ground-at
+ if v6 < v9 then jump dig-blocked
+ v9 := v6
  get tick
  v1 := 3 v0 &= v1
  v2 := ve shr v2 shr v2 v2 &= v1
- if v0 != v2 begin v0 := 0 return end
- dig
- return
+ if v0 != v2 then jump return-zero
+ jump dig
+: dig-blocked
+ vd := 255
+ jump return-zero
 
 : worker
  # Last ant cannot die. Every 256 updates advance its two-bit age.
@@ -645,6 +651,7 @@
    if v0 == 0 begin
     get population v0 += 252 put population
     idx ants i += v0 load v3
+    idx ants i += ve save v3
     va := v0 vb := v1 vc := v2 vd := v3
 #if mega
 #else
@@ -659,15 +666,15 @@
  end
  v8 := va v9 := vb
  read
- if v0 != 0 begin dig-ready return end
+ if v0 != 0 then jump dig-ready
  tail
  read
- if v0 != 0 begin dig-ready return end
+ if v0 != 0 then jump dig-ready
  if vd == 255 begin
   vd := random 255
-  if vd == 255 then vd := 0
+  if vd > 252 then vd := 0
  end
- # Shortest wrapped target dx; depth begins two cells above settled ground.
+ # Shortest wrapped target dx; depth begins two cells below the target column's soil.
 : target-delta
  v6 := vd
  shr v6 shr v6 shr v6 shr v6
@@ -676,6 +683,7 @@
  shl v6
 #endif
  v6 += { WIDTH / 32 }
+ v5 := v6
  v6 -= va
  v0 := XM v6 &= v0
  if v6 >= { WIDTH / 2 } then v6 += { 256 - WIDTH }
@@ -690,17 +698,16 @@
 #if mega
  v7 += v1
 #endif
- get ground-level
- if v0 < 2 then v0 := 2
- v0 += 254
+ v8 := v5 ground-at
+ if v9 >= HEIGHT begin get ground-level v9 := v0 end
+ v0 := v9
+ v0 += 2
+ if v0 >= HEIGHT then v0 := HIGHEST
  v7 += v0
  if v7 >= HEIGHT then v7 := HIGHEST
  v7 -= vb
 : target-delta-end
- v0 := v6
- if v0 > 127 begin v1 := 0 v0 =- v1 end
- v1 := v7
- if v1 > 127 begin v2 := 0 v1 =- v2 end
+ target-absolute
  if v0 < 2 begin
   if v1 < 2 then jump chamber
  end
@@ -720,10 +727,7 @@
   if v0 != 0 then jump move
  end
  # Choose the VMU's 16-way bearing using a 2/5 diagonal phase for odd headings.
- v0 := v6
- if v0 > 127 begin v1 := 0 v0 =- v1 end
- v1 := v7
- if v1 > 127 begin v2 := 0 v1 =- v2 end
+ target-absolute
  v4 := 1
  if v6 > 127 then v4 := 3
  if v7 > 127 begin v2 := 6 v4 ^= v2 end
@@ -747,8 +751,7 @@
  v2 := 199 vc &= v2
  shl v5 shl v5 shl v5 vc |= v5
  candidate
- if v9 >= HEIGHT then jump blocked
- occupied
+ candidate-blocked
  if v0 != 0 then jump blocked
  read
  if v0 != 0 begin
@@ -756,43 +759,45 @@
   if v0 == 0 then return
  end
  jump move
+: target-absolute
+ v0 := v6
+ if v0 > 127 begin v1 := 0 v0 =- v1 end
+ v1 := v7
+ if v1 > 127 begin v2 := 0 v1 =- v2 end
+ return
 : blocked
  vd := 255
  return
-: candidate
- v0 := v4 put direction
- idx dx i += v4 load v0
- v8 := va v8 += v0 v0 := XM v8 &= v0
- idx dy i += v4 load v0
- v9 := vb v9 += v0
- return
 : try-open
- if v9 >= HEIGHT begin v0 := 0 return end
- occupied
- if v0 != 0 begin v0 := 0 return end
- read
- if v0 != 0 begin v0 := 0 return end
- v0 := 1 return
+ candidate-blocked
+ if v0 == 0 then read
+ if v0 != 0 then jump return-zero
+ jump occupied-yes
+: candidate-blocked
+ if v9 >= HEIGHT then jump occupied-yes
+ jump occupied
 : move
  va := v8 vb := v9
  v0 := 248 vc &= v0
  get direction vc |= v0
  return
 : chamber
- v0 := 0 put chamber-index
+ v5 := 0
  loop
-  get chamber-index
-  idx roomdx i += v0 load v0
+  idx chamber-offsets i += v5 i += v5 load v1
   v8 := va v8 += v0 v0 := XM v8 &= v0
-  get chamber-index
-  idx roomdy i += v0 load v0
-  v9 := vb v9 += v0
+  v9 := vb v9 += v1
+  v4 := v9
+  ground-at
+  if v4 < v9 then jump chamber-next
+  v9 := v4
   if v9 < HEIGHT begin
    read
-   if v0 != 0 begin dig-ready return end
+   if v0 != 0 then jump dig-ready
   end
-  get chamber-index v0 += 1 put chamber-index
-  if v0 != CHAMBER_CELLS then
+ : chamber-next
+  v5 += 1
+  if v5 != CHAMBER_CELLS then
  again
  vd := 255
  return
@@ -802,13 +807,13 @@
  v9 := vb v9 += 255
  v5 := v6
  loop
-  if v9 >= HEIGHT begin v0 := 0 return end
+  if v9 >= HEIGHT then jump return-zero
   v8 := va v8 += 255
   v4 := v6
   loop
    v0 := XM v8 &= v0
    read
-   if v0 != 0 begin v0 := 0 return end
+   if v0 != 0 then jump return-zero
    v8 += 1 v4 += 255
    if v4 != 0 then
   again
@@ -819,8 +824,7 @@
 : habitat
  # Uniform rejection sampling among live worker records.
  loop
-  ve := random ANTMASK
-  v0 := 252 ve &= v0
+  ve := random { ANTMASK - 3 }
   get population
   if ve >= v0 then
  again
@@ -830,11 +834,8 @@
   v0 := va put center
   v0 := vb v0 += 3 put floor
   v0 := 0 put changed
-  start-collapse
-  return
+  jump start-collapse
  end
- get population
- if v0 == { MAXANTS * 4 } then return
  v0 := random 3
  if v0 != 0 then return
  v6 := 3 room
@@ -847,7 +848,10 @@
  v8 += 255 v0 := XM v8 &= v0
  occupied
  if v0 != 0 then return
- pack draw-ant
+ get population
+ if v0 == { MAXANTS * 4 } then return
+ pack
+ draw-ant
  get population v0 += 4 put population
 #if mega
  mega-spawn
@@ -868,11 +872,10 @@
  v0 := 80 sound-event
 #endif
  v0 := 1 put mode
- get floor v0 += 255
+ get surface-active v1 := v0
+ get floor v0 -= v1 v0 += 255
  if v0 == HIGHEST then v0 += 255
  put row
- prepare-row
- return
 : prepare-row
  get floor v1 := v0
  get row v1 -= v0
@@ -882,16 +885,6 @@
  get center v0 -= v1 v1 := XM v0 &= v1
  put column
  return
-#if chip8
-: cone
- get center v1 := v8 v1 -= v0 v0 := XM v1 &= v0
- if v1 > { WIDTH / 2 } begin v0 := WIDTH v0 -= v1 v1 := v0 end
- get floor v0 -= v9
- if v1 > v0 begin v0 := 0 return end
- read
- if v0 != 0 begin v0 := 0 return end
- v0 := 1 return
-#endif
 #if bytecollapse
 # A bounded byte kernel for the 64x32 map. Ants remain frozen; every chunk
 # flushes terrain before returning to the scheduler. No framebuffer reads.
@@ -900,7 +893,6 @@
 # v8/v9 source pixel, va source byte, vb/vc/vd lower neighbor bytes,
 # ve remaining cells in the current cone row. v0..v3 are scratch.
 : collapse-batch
- jump collapse-step
 : collapse-step
  get column v8 := v0
  get row v9 := v0
@@ -926,12 +918,6 @@
  lower-byte load v0 vd := v0
  v0 := v8 v1 := 7 v0 &= v1
  idx masks i += v0 load v0 v7 := v0
- # Fully blocked lower neighborhoods cannot move any source grain. Preserve
- # exactly one random choice per solid source cell, as the scalar pass does.
- if vb != 255 then jump collapse-candidates
- if vc != 255 then jump collapse-candidates
- if vd != 255 then jump collapse-candidates
- jump collapse-blocked-bits
 : collapse-candidates
  # Align the three lower-neighbor occupancy bits with each source bit. A
  # blocked bit stays blocked: lower soil only accumulates during this chunk.
@@ -964,8 +950,7 @@
  v3 := 0
  collapse-free
  if v0 == 0 begin
-  v3 := random 1
-  if v3 == 0 then v3 := 255
+  v3 := random 2 v3 += 255
   collapse-free
   if v0 == 0 begin
    v0 := 0 v0 -= v3 v3 := v0
@@ -992,13 +977,9 @@
 : collapse-flush
  # v6 held the conservative candidate mask. Reconstruct this byte's address
  # from the unchanged chunk-start column and source row, only when flushing.
- get column shr v0 shr v0 shr v0
- v1 := v9 shl v1 shl v1 shl v1
-#if wide
- shl v1
-#endif
- v0 += v1 v6 := v0
- source-byte load v0 v4 := v0 v4 ^= va
+ v3 := v8 get column v8 := v0
+ terrain-address v6 := v0 v8 := v3
+ load v0 v4 := v0 v4 ^= va
  if v4 == 0 then jump collapse-chunk-done
  get changed
  if v0 == 0 begin v0 := v9 v0 += 2 put changed end
@@ -1059,8 +1040,8 @@
    if v3 != 0 begin
     if v4 != 0 begin
      if v4 != 56 begin
-      v4 += 255 idx fall-left sprite v4 v9 2
-      v4 += 8 idx fall-right sprite v4 v9 2
+      v4 += 255 idx point sprite v4 v9 1
+      v4 += 8 idx point sprite v4 v9 1
       jump collapse-chunk-done
      end
     end
@@ -1101,18 +1082,24 @@
   if v2 == 0 begin v2 := 1 v1 := vb end
  end
  v1 &= v2
- if v1 != 0 begin v0 := 0 return end
+ if v1 != 0 then jump return-zero
  v1 := v8 v1 += v3 v0 := XM v1 &= v0
  v1 -= v4 v1 &= v0
  if v1 > { WIDTH / 2 } begin v0 := WIDTH v0 -= v1 v1 := v0 end
- if v1 > v5 begin v0 := 0 return end
+ if v1 > v5 then jump return-zero
  v0 := 1 return
 #else
 # Poll input once per bounded group, instead of once per collapse cell.
-# Eight calls bound input latency without scanning the entire field.
+# Thirty-two calls reduce pause time while keeping input polling bounded.
 # ve is free while workers are frozen; the next worker loads cursor afresh.
 : collapse-batch
- ve := 8
+#if mega
+ # A completed row may have moved the shared ground reference. Repaint its
+ # Mega sky band before processing another bounded batch.
+ get ground-level v1 := v0 get sky-level
+ if v0 != v1 then jump mega-sky
+#endif
+ ve := 32
  loop
   collapse-step
   get mode
@@ -1170,50 +1157,72 @@
  get row v1 := v0
  get surface-active
  if v0 != 0 begin get floor v0 += 254 end
- if v1 > v0 begin v0 := v1 v0 += 255 put row prepare-row return end
+ if v1 > v0 begin v0 := v1 v0 += 255 put row jump prepare-row end
  get changed
  if v0 == 0 begin
   v0 := 3 put mode
-  v0 := 0 put surface-probe
-  return
+  v0 := 255 put surface-probe return
  end
- record-bottom
+ v1 := v0 get collapse-bottom
+ if v0 < v1 then v0 := v1
+ put collapse-bottom
  get floor
  if v0 > v1 then v0 := v1
  v0 += 255
  if v0 == HIGHEST then v0 += 255
  put row
  v0 := 0 put changed
- prepare-row
- return
+ # Refresh ground after every moved row iteration from the topmost soil cell.
+ get center v8 := v0
+ refresh-ground
+ jump prepare-row
 
-#if chip8
-# Adjacent source/destination pixels fit a 2-row sprite. At the horizontal
-# seam, use two points so wrapping and clipping interpreters draw identically.
-: draw-fall
- if v4 == v8 begin
-  idx fall-vertical sprite v8 v9 2 return
- end
- v0 := v4 v0 -= v8
- if v0 == 1 begin
-  idx fall-right sprite v8 v9 2 return
- end
- if v0 == 255 begin
-  v8 += 255
-  idx fall-left sprite v8 v9 2 return
- end
- idx point sprite v8 v9 1 sprite v4 v5 1
- return
-
+# Keep the last valid reference for empty and bottom-only shafts. A lone floor
+# cell at the screen edge is not a stable sky-facing surface. Mega repaints
+# immediately so its boundary never lags the shared simulation value.
+: refresh-ground
+ get ground-level v4 := v0
+ ground-at
+ if v9 >= HIGHEST then return
+#if mega
+ if v9 == v4 then return
 #endif
-: record-bottom
- v1 := v0 get collapse-bottom
- if v0 < v1 then v0 := v1
- put collapse-bottom
+ v0 := v9 put ground-level
+#if mega
+ mega-sky
  return
+#else
+#if xo
+ return
+#else
+ return
+#endif
+#endif
+#if xo
+: xo-ground-refresh
+ get display-ground v5 := v0 get ground-level v6 := v0
+ v0 := v6 put display-ground
+ v7 := v5 v4 := v6
+ if v5 > v6 begin v7 := v6 v4 := v5 end
+: xo-ground-row
+ if v7 == v4 then jump xo-ground-done
+ v8 := 0
+: xo-ground-byte
+ v9 := v7 terrain-address load v0 v3 := v0
+ v0 := 255 v3 ^= v0
+ v2 := 255 plane 2
+ v0 := v3 render-update-byte
+ plane 1
+ v0 := v3 render-update-byte
+ v8 += 8
+ if v8 != WIDTH then jump xo-ground-byte
+ v7 += 1
+ jump xo-ground-row
+: xo-ground-done
+ return
+#endif
 
-# Surface height comes from the current logical column, not the initial horizon.
-# HEIGHT means that the entire column is empty; never read past the bottom row.
+# Surface probes use the logical column and never alter the shared reference.
 : ground-at
  v9 := 0
  loop
@@ -1223,11 +1232,18 @@
   if v9 != HEIGHT then
  again
  return
+: cold-clock
+ v0 := delay
+ if v0 != 0 then return
+ get startup
+ v0 += 255 put startup
+ if v0 == 1 begin v0 := 47 delay := v0 end
+ return
+: cold-clock-end
 
-# The fixed cone narrows downwards: two rows below the surface are needed
-# to admit a diagonal move. Preserve worker registers v6/v7 and va..ve.
+# Start at the deposited grain with one-cell diagonal room in its cone.
+# Ground tracking is based only on grains moved by the collapse kernel.
 : surface-trigger
- v0 := v9 v0 += 1 record-bottom
  v0 := v8 put center
  v0 := v9 v0 += 2
  if v0 == { HEIGHT + 1 } then v0 := HEIGHT
@@ -1236,43 +1252,92 @@
  v0 := 0 put changed
  jump start-surface-collapse
 
-# Probe the surface without overwriting the shared ground reference. Surface drops
-# additionally examine its two neighbors. Any unsupported top grain starts a
-# fresh local cone at its actual height, allowing a roll to continue downhill.
-# Local sweeps stop two rows above their floor rather than scanning sky.
-# One column per scheduler iteration bounds input latency; workers stay frozen.
-: surface-step
+#if chip8
+# Check one exposed surface column per normal colony cycle. The scan cursor
+# wraps at WIDTH, so each architecture sweeps its full logical width once per
+# WIDTH ticks without pausing the colony for a whole-row scan.
+: surface-pass-step
  get center v8 := v0
- get surface-probe v4 := v0
- if v0 == 1 then v8 += 255
- if v0 == 2 then v8 += 1
- v0 := XM v8 &= v0
  ground-at
+ if v9 < HIGHEST begin
+  v4 := v8 v5 := v9
+  v9 += 1 v8 += 255 v7 := 3
+  loop
+   v0 := XM v8 &= v0
+   read
+   if v0 == 0 then jump surface-pass-trigger
+   v8 += 1 v7 += 255
+   if v7 != 0 then
+  again
+ end
+ get center v0 += 1 v1 := XM v0 &= v1 put center
+ return
+: surface-pass-trigger
+ v8 := v4 v9 := v5
+ jump surface-trigger
+#else
+#if mega
+# Check one exposed surface column per normal colony cycle. The scan cursor
+# wraps at WIDTH, so each architecture sweeps its full logical width once per
+# WIDTH ticks without pausing the colony for a whole-row scan.
+: surface-pass-step
+ get center v8 := v0
+ ground-at
+ if v9 < HIGHEST begin
+  v4 := v8 v5 := v9
+  v9 += 1 v8 += 255 v7 := 3
+  loop
+   v0 := XM v8 &= v0
+   read
+   if v0 == 0 then jump surface-pass-trigger
+   v8 += 1 v7 += 255
+   if v7 != 0 then
+  again
+ end
+ get center v0 += 1 v1 := XM v0 &= v1 put center
+ return
+: surface-pass-trigger
+ v8 := v4 v9 := v5
+ jump surface-trigger
+#endif
+#endif
+
+# Continue at unsupported grains in the center and its neighboring columns.
+# Probe one column per iteration. Commit the reference when settling finishes.
+: surface-step
  get surface-active
  if v0 == 0 then jump finish-collapse
- if v9 == HIGHEST then jump surface-stable
- if v9 == HEIGHT then jump surface-stable
+ get center v8 := v0
+ get surface-probe v8 += v0
+ v0 := XM v8 &= v0
+ ground-at
+ if v9 >= HIGHEST then jump surface-stable
  v4 := v8 v5 := v9 v9 += 1
- read
- if v0 == 0 then jump surface-loose
- v8 += 1 v0 := XM v8 &= v0
- read
- if v0 == 0 then jump surface-loose
- v8 := v4 v8 += 255 v0 := XM v8 &= v0
- read
- if v0 == 0 then jump surface-loose
+ v8 += 255 v7 := 3
+ loop
+  v0 := XM v8 &= v0
+  read
+  if v0 == 0 then jump surface-loose
+  v8 += 1 v7 += 255
+  if v7 != 0 then
+ again
 : surface-stable
  get surface-probe v0 += 1 put surface-probe
- if v0 != 3 then return
+ if v0 != 2 then return
 : finish-collapse
  get collapse-bottom
- v0 += 255 v1 := v0 get ground-level
- if v1 < v0 begin v0 := v1 put ground-level end
+ if v0 == 0 then jump collapse-done
+ # Row iterations have already committed the post-collapse surface.
+: collapse-done
  v0 := 0 put surface-active put mode put collapse-bottom
 #if mega
  jump mega-sky
 #else
+#if xo
+ jump xo-ground-refresh
+#else
  return
+#endif
 #endif
 : surface-loose
  v8 := v4 v9 := v5
@@ -1298,11 +1363,10 @@
  get best-column put center
  v0 := HIGHEST put floor
  v0 := 0 put changed
- start-collapse
- return
+ jump start-collapse
 #if pixel
-: render-prepare
 #if xo
+: render-prepare
  v8 := 0
  loop
   idx ant-mask i += v8 v0 := 0 save v0
@@ -1311,8 +1375,8 @@
  again
  idx waveform audio v0 := 0 buzzer := v0
  v0 := 255 put sound-last
-#endif
  return
+#endif
 : scaled-point
  v0 := v8 shl v0 v1 := v9 shl v1
  idx point sprite v0 v1 2 return
@@ -1321,9 +1385,16 @@
  idx render-registers save ve
  v3 := v0
 #if xo
+ va := v2
  terrain-address
  idx ant-mask i += v0 load v0 v1 := 255 v0 ^= v1 v3 &= v0
- if v9 < GROUND then plane 2
+ if va == 255 then jump render-plane-done
+ get display-ground
+ # Terrain is light gray (plane 2). A changed bit toggles plane 2 in sky,
+ # and plane 1 underground to switch between soil and black/dark-gray space.
+ if v9 < v0 then plane 2
+ if v9 >= v0 then plane 1
+: render-plane-done
 #endif
  v4 := v8 v0 := 248 v4 &= v0 shl v4
  v5 := v9 shl v5
@@ -1333,12 +1404,10 @@
  v4 += 8 v0 := v3 v1 := 15 v0 &= v1
  idx double-nibble i += v0 load v0 v1 := v0
  idx render-pixels save v1 idx render-pixels sprite v4 v5 2
-#if xo
- plane 1
-#endif
  idx render-registers load ve return
 : render-collapse-draw
  v0 := v5 v1 := v4 v2 := v7 idx collapse-pixels save v3
+ v2 := 0
  v7 := v8
  v8 := v6 v0 := 7 v8 &= v0 shl v8 shl v8 shl v8
  get collapse-pair render-update-byte
@@ -1359,8 +1428,9 @@
  idx ant-mask i += v3 v0 := v4 save v0
  read
  if v0 != 0 begin plane 3 jump overlay-draw end
- plane 1
- if v9 >= GROUND then plane 2
+ get display-ground
+ if v9 < v0 then plane 1
+ if v9 >= v0 then plane 2
 : overlay-draw
  scaled-point plane 1
  idx render-registers load ve return
@@ -1404,6 +1474,7 @@
  if v0 == v5 then return
  put sky-level
  v9 := v0
+ if v9 > v5 begin v9 := v5 v5 := v0 end
  jump mega-rows
 # I points at the 2x2 logical cell. The byte offset stays within 64 KiB.
 : mega-frame-address
@@ -1427,9 +1498,7 @@
  v6 := 1
  if v9 >= v0 then v6 := 2
  if v3 != 0 begin
-  v6 := v9
-  if v6 < GROUND then v6 := GROUND
-  v6 += { 256 - GROUND } shr v6 shr v6 shr v6 shl v6 shl v6 v6 += 16
+  idx mega-depth-color i += v9 load v0 v6 := v0
   v3 := v8 shr v3 v3 ^= v9 v0 := 3 v3 &= v0 v6 += v3
  end
  mega-frame-address
@@ -1469,7 +1538,6 @@
  get collapse-right mega-update-byte
  v9 += 255 v8 := v7 return
 : mega-present
- get mega-frames v0 += 1 put mega-frames
  mega-backdrop
  get mode
  if v0 == 1 begin
@@ -1477,7 +1545,7 @@
   if v0 != 0 begin
    get debris-x v8 := v0 get debris-y v9 := v0 read
    if v0 != 0 begin
-    shl v8 shl v9 get mega-frames v1 := 3 v0 &= v1 shl v0 shl v0
+    shl v8 shl v9 get tick v1 := 3 v0 &= v1 shl v0 shl v0
     idx mega-debris i += v0 native 0x302 native 0x402 sprite v8 v9 0
    end
   end
@@ -1486,25 +1554,20 @@
  ve := 0
  loop
   unpack
-  get tick v2 := 1 v0 &= v2
-  idx mega-ants
-  if v0 != 0 begin idx mega-ants-frame1 end
-  v0 := vc v1 := 7 v0 &= v1 v1 := v0 shl v1 shl v1
-  shl v0 shl v0 shl v0 shl v0 shl v0 v0 += v1 i += v0
-  v8 := va shl v8 v8 += 254
-  if va == 0 then v8 := 0
-  if va > 125 then v8 := 250
-  v9 := vb shl v9 v9 += 254
-  if vb == 0 then v9 := 0
-  if vb > 93 then v9 := 186
+  v0 := vc v1 := 7 v0 &= v1
+  idx mega-ant-offset i += v0 load v0
+  idx mega-ants i += v0
+  v8 := va shl v8
+  v9 := vb shl v9
   sprite v8 v9 0
   ve += 4 get population
   if ve < v0 then
  again
+ native 0x301 native 0x401
  clear return
 : mega-backdrop
  native 0x300 native 0x4c0
- idx mega-frame v0 := 0 v1 := 0 sprite v0 v1 0
+ idx mega-frame v0 := 0 sprite v0 v0 0
  return
 : mega-spawn
  v3 := 0
@@ -1514,23 +1577,9 @@
 : mega-population-sound
  get muted
  if v0 != 0 then return
- v0 := 15 put sound-left v0 := delay put sound-delay
  idx mega-spawn-pcm
  if v3 != 0 begin idx mega-despawn-pcm end
  native 0x601 return
-# Stop legacy Mega PCM players explicitly after about 15 timer ticks. Pausing
-# also stops a voice, since some older cores ignore the one-shot flag.
-: mega-sound-clock
- get paused
- if v0 != 0 then jump mega-stop-sound
- get sound-delay v1 := v0 v0 := delay v2 := v0 put sound-delay
- if v2 > v1 then return
- v1 -= v2 get sound-left
- if v0 == 0 then return
- if v0 <= v1 then jump mega-stop-sound
- v0 -= v1 put sound-left return
-: mega-stop-sound
- native 0x700 v0 := 0 put sound-left return
 : mega-source-byte
  v2 := v9
  jump mega-page-byte
@@ -1548,15 +1597,6 @@
 #endif
 
 # Immutable startup routines are never executed after the first launch.
-: cold-clock
- v0 := delay
- if v0 != 0 then return
- get startup
- v0 += 255 put startup
- if v0 == 1 begin v0 := 47 delay := v0 end
- return
-: cold-clock-end
-
 : cold-splash
 #if mega
  native 0x011
@@ -1565,7 +1605,6 @@
  v0 := 1 put startup v0 := 252 delay := v0 return
 #else
 #if xo
- plane 3 clear plane 1
 #else
  clear
 #endif
@@ -1574,7 +1613,7 @@
   idx terrain i += v4 sprite v8 v9 15
   v9 := 15 v0 := v4 v0 += 15
   idx terrain i += v0 sprite v8 v9 15
-  v9 := 30 v0 := v4 v0 += 30
+  v9 := 30 v0 += 15
   idx terrain i += v0 sprite v8 v9 2
   v9 := 0 v8 += 8 v4 += 32
   if v8 != 56 then
@@ -1584,10 +1623,20 @@
  return
 #endif
 : cold-splash-end
-
 : code-end
 #if extended
+# Extended RAM targets place tables and records well above executable code.
+# Mega reserves an extra 256 bytes for its color and sprite lookup tables.
+# Assets must still finish below the fixed 16 KiB framebuffer.
+#if mega
+:org 7936
+#else
+#if xo
+:org 8192
+#else
 :org 4096
+#endif
+#endif
 #endif
 #if mega
 : mega-palette
@@ -1597,6 +1646,9 @@
 : mega-despawn-pcm
 @mega-despawn-pcm@
 : mega-debris 52 52 52 52 53 53 53 53 54 54 54 54 55 55 55 55
+: mega-ant-offset 0 36 72 108 144 180 216 252
+: mega-depth-color
+@mega-depth-color@
 : mega-ants
 @mega-ants@
 #endif
@@ -1615,21 +1667,15 @@
 : waveform
 @waveform@
 #endif
-: fall-vertical 128 128
-: fall-right 128 64
-: fall-left 64 128
-#if chip8
-: solid 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255
-#endif
 : masks 128 64 32 16 8 4 2 1
-: dx 1 1 0 255 255 255 0 1
-: dy 0 1 1 1 0 255 255 255
-: roomdx
-@roomdx@
-: roomdy
-@roomdy@
+: steps 1 0  1 1  0 1  255 1  255 0  255 255  0 255  1 255
+: chamber-offsets
+@chamber-offsets@
 #if scaled
 : double-nibble 0 3 12 15 48 51 60 63 192 195 204 207 240 243 252 255
+#endif
+#if chip8
+: solid 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255
 #endif
 :org { HERE + ( HERE % 2 ) }
 #if extended
@@ -1638,8 +1684,8 @@
 : startup 0
 : clear-globals
 : preparing 0
-: dig-offset 0
 : population 0
+
 : cursor 0
 : tick 0
 : mode 0
@@ -1653,10 +1699,8 @@
 : best-score 0
 : best-column 0
 : direction 0
-: chamber-index 0
 : paused 0
 : latch 0
-: muted 0
 : retired 0
 : restart 0
 : old-record 0 0 0
@@ -1687,8 +1731,7 @@
 : collapse-right 0
 #endif
 #if hi
-# The tail sprite reads its last eight zero bytes from the prepared sky row.
-# These constants are used only after preparation, never during simulation.
+# The final tile's last eight bytes come from the newly cleared sky row.
 : solid 255 255 255 255 255 255 255 255
 : solid-tail 255 255 255 255 255 255 255 255
  255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255

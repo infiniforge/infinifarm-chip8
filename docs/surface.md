@@ -1,10 +1,14 @@
-# Ground, deposited soil and settling — build 24
+# Ground, deposited soil and settling
 
-`ground-level` starts at the initial GROUND constant. After a complete collapse,
-use its deepest landed grain only if that grain has a smaller Y than the current
-reference. The reference can rise, but never fall. A collapse with no movement
-leaves it unchanged; a new deposited grain counts as a landing even if already
-supported. This supersedes build 17's focused-column height refresh.
+`ground-level` starts at the initial GROUND constant. A deposit queues
+settling and leaves this reference unchanged. After each completed collapse
+row iteration that moved soil, the simulation scans the collapse center column
+from top to bottom and records the first occupied cell. This is the top soil
+under sky, not the collapse starting row or a deeper block below an underground
+cavity. It does not wait for all collapse rows and surface continuations to
+finish. Rows without moved soil leave the reference unchanged. An empty column
+or a column whose only soil is at the bottom screen row retains the previous
+reference; a lone bottom-edge cell does not define a stable sky-facing surface.
 
 ## Individual grain motion
 
@@ -21,6 +25,14 @@ the subsequent collapse can move surrounding terrain. Ground level no longer
 gates the trigger. Rejected source/occupied landings preserve the map and invalidate
 the worker's target, allowing another route instead of repeating a blocked funnel.
 
+The original CHIP-8 and Mega-Chip targets also run a background surface scan.
+It probes one logical X column per normal colony cycle, completing a full-width
+scan every 64 ticks on the 64-cell CHIP-8 map and every 128 ticks on Mega's
+128-cell map. A loose topmost cell starts the same local settling path used by
+grain deposits. That local path continues until its affected area is stable
+before the scan advances. SUPER-CHIP and XO-CHIP retain per-grain settling
+without this additional scan.
+
 ## Local and ordinary collapse
 
 The existing cached-byte gravity kernel remains shared by all targets. The
@@ -31,21 +43,29 @@ input is polled between bounded source chunks. Surface continuation probes the
 center and its two wrapped neighbors, starting another local cone for unsupported
 surface soil. Column probes guide this continuation without replacing ground.
 
-`collapse-bottom` accumulates the maximum destination Y plus one across every
-sweep and continuation cone; zero means no landing. Ground is committed only
-when the whole operation finishes, so an early shallow move cannot hide a later
-deeper landing. Soil is conserved throughout completed excavation operations
-and between settling iterations. Logical terrain is independent of drawing.
+`collapse-bottom` records the deepest landing plus one across all sweeps and
+continuation cones; zero means no landing. It determines whether settling has
+ever moved soil. Ground itself is refreshed after every completed row iteration
+from the first occupied row in the current terrain at the collapse center. Soil is conserved
+throughout completed excavation operations and between settling iterations.
+Logical terrain is independent of drawing.
 
 ## Ant targets and the sky boundary
 
-Tunnel/room targets begin at `max(0, ground-level - 2)`. The packed depth nibble
-keeps two-cell spacing on the 32-row targets and six-cell spacing on Mega, with
-a bottom-row clamp. Existing targets are decoded on every worker update and
-therefore follow the same reference. Room dimensions are unchanged.
+Tunnel/room targets begin two cells below the first dirt cell in the target
+column. An empty target column falls back to the shared ground reference plus
+two. The packed depth nibble keeps two-cell spacing on the 32-row targets and
+six-cell spacing on Mega, with a bottom-row clamp. Existing targets are decoded
+on every worker update and follow the local surface. Room dimensions are unchanged.
 
-Mega uses this reference for blue empty sky above it and black empty underground
-space at/below it. When the reference rises, only the intervening row band is
+Normal workers skip open sky above each column's first dirt cell and finish the
+rest of a chamber. The column surface probe controls this dig guard separately
+from the shared ground reference, which is refreshed from the first occupied
+cell after a moved collapse iteration.
+Workers do not dig into open sky.
+
+Mega uses this reference for light-blue empty sky above it and dark-brown empty
+underground space at/below it. When the reference changes, only the intervening row band is
 repainted; controls are polled during the pass. Terrain bits, soil texture and
 collision do not change. Soil can physically extend above the reference.
 The renderer caches its last painted boundary separately from simulation state.
@@ -58,18 +78,23 @@ Run these for chip8, schip, xo and megachip:
     node tests/ground.js TARGET
     node tests/surface.js TARGET
     node tests/targets.js TARGET
+    node tests/rooms.js TARGET
+    node tests/digging.js TARGET
     node tests/phase1.js TARGET
 
 The drop fixtures check both diagonal directions, byte/page boundaries, wrapping,
 shaft-bottom landings, exactly two map changes, soil conservation and successful
-underground settling. Ground fixtures check deepest landings across sweeps,
-no downward updates, occupied-drop target recovery and Mega framebuffer pixels
-on both sides of the sky boundary. The target suite covers 2,040 cases per
+underground settling. Ground fixtures check rising and falling first-cell
+updates, empty-column retention, underground cavities, no update for a deposit
+that moves no soil, occupied-drop
+recovery and Mega framebuffer pixels on both sides of the sky boundary. The
+target suite covers 2,040 cases per
 quirk profile. Repeated surface deposits, sparse/full-top fallback, ordinary and
 cascading collapses, trapped excavation, birth/aging, memory bounds and both
 shift/load-store quirk profiles are covered by the combined suites.
 
-Final ROM sizes are 3,508 / 3,559 / 4,414 / 65,024 bytes. Monochrome ROMs remain
+Build 100 ROM sizes are 3,261 / 3,274 / 8,504 / 65,024 bytes. All four ROMs include
+the shared worker behavior described in [engine.md](engine.md). Monochrome ROMs remain
 within the original 4 KiB address space, and all code remains within 12-bit
 call/jump reach. Mega omits unused monochrome/XO scratch and shares its terrain
 page selector; its six 16-row framebuffer groups keep addressing fast.
@@ -77,8 +102,8 @@ At 500,000 instructions/second, Mega preparation takes about 5.98 simulated
 seconds and the first farm appears at 6.02 seconds. The existing splash remains
 visible throughout, with the five-second minimum preserved.
 
-[Build 24 evidence](deposits-verification.json) records the current hashes and
-verification. [Build 23 evidence](drops-verification.json) describes the prior
+[Build 24 evidence](deposits-verification.json) is historical and records the
+hashes and checks for that release. [Build 23 evidence](drops-verification.json) describes the prior
 below-ground exemption, removed in build 24. [Build 17](surface-verification.json) and
 [build 19](targets-verification.json) reports remain historical. Native checks
 and an `xdg-open` dispatch do not establish Android viewing or speaker quality.

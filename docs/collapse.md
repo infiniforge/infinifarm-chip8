@@ -28,12 +28,12 @@ paired boundary cases are combined where possible. Wrapped seams work with both
 clipping and wrapping interpreters. The differential suite verifies that draw
 calls never exceed the previous per-grain renderer for the tested chunks.
 
-The final ROM is 3,172 bytes, ending at address `$e63`, with 412 bytes left in the
+At this optimization milestone, the ROM was 3,172 bytes, ending at address `$e63`, with 412 bytes left in the
 4 KiB address space. Mutable terrain, records and scratch occupy that ROM-loaded
 RAM image; their sizes are included in the ROM allocation. Terrain remains 256
-bytes, ant capacity remains 16 four-byte records, and drawing scratch adds four
-bytes. No additional interpreter features or higher clock setting are required.
-SUPER-CHIP retains its prior implementation and identical ROM bytes.
+bytes, and drawing scratch adds four bytes. The current CHIP-8 record arena has
+12 live worker slots; SUPER-CHIP uses the same capacity.
+No additional interpreter features or higher clock setting are required.
 
 ## Results against the previously shipped build
 

@@ -2,15 +2,16 @@
 
 CHIP-8 simulates and displays 64×32 cells. SUPER-CHIP and XO now simulate the same
 64×32 grid and draw it at 128×64: each cell becomes an exact 2×2 pixel block.
-Their population caps remain 32 and 48 workers. This replaces the earlier
+Their worker record capacities are 12 and 48 slots. This replaces the earlier
 128×64 simulation, whose fixed-size excavation rooms occupied a much smaller
 fraction of the world and produced sparse colony growth.
 
 Room excavation stays 3×2 logical cells, birth eligibility stays 3×3, and a 4×4
 empty region can initiate collapse. On the larger display those shapes occupy
 6×4, 6×6 and 8×8 physical pixels. Birth probability, aging, excavation cadence,
-collision, targets and soil conservation are unchanged. Original CHIP-8 bytes
-are unchanged from `5d93ccd`.
+collision, targets and soil conservation were unchanged in the original
+resolution-scaling milestone. Shared simulation changes update ant behavior and
+ROM bytes on all targets.
 
 ## Smoothing experiment and decision
 
@@ -48,15 +49,20 @@ alter its white body. When it leaves, the renderer derives the underlying solid
 shade from terrain. Full-resolution color caches, texture tables and startup tile
 buffers are no longer needed. No display state feeds collision or stability.
 
-| Target | Logical grid | Display | Ant cap | Packed terrain | ROM | Total mutable program state |
-| --- | --- | --- | ---: | ---: | ---: | ---: |
-| CHIP-8 | 64×32 | 64×32 | 16 | 256 B | 3,172 B | 350 B |
-| SUPER-CHIP | 64×32 | 128×64 | 32 | 256 B | 3,223 B | 431 B |
-| XO | 64×32 | 128×64 | 48 | 256 B | 4,414 B | 758 B |
+| Target | Logical grid | Display | Worker slots | Packed terrain |
+| --- | --- | --- | ---: | ---: |
+| CHIP-8 | 64×32 | 64×32 | 12 | 256 B |
+| SUPER-CHIP | 64×32 | 128×64 | 12 | 256 B |
+| XO | 64×32 | 128×64 | 48 | 256 B |
 
-SUPER-CHIP ends at `$0e97` (exclusive), within 4 KiB. XO ends at `$133e`, uses
-standard long-I addressing and needs an XO emulator. Mutable program state
-includes scalar scratch, ant records, terrain and XO's ant mask; it excludes the
+The slot counts reflect the current shared record arena. ROM sizes change as
+shared behavior is added; each build prints the compiled size and checks the
+target's address limit.
+
+The build prints exact code end and mutable-memory use for each target. CHIP-8
+and SUPER-CHIP remain within the original 4 KiB address space. XO uses standard
+long-I addressing and needs an XO emulator. Mutable program state includes
+scalar scratch, worker records, terrain and XO's ant mask; it excludes the
 emulator's framebuffer, stack and interpreter storage.
 
 All targets still show the original splash for at least five seconds while
@@ -65,17 +71,17 @@ instructions/second native JAXE shows the completed field at about 5.03 seconds.
 
 ## Population measurements
 
-The old and new ROMs were run for 100,000 scheduler iterations with seed 731.
-The exact iteration count is equal; the number of complete colony cycles and
-emulated duration differ because population and collapse work differ.
+Build 100 was run for 100,000 scheduler iterations with seed 731 on each target.
+Birth and retirement counts are fixed-seed observations; completed colony cycles
+and emulated duration vary with population and collapse work.
 
-| Target | Old 128×64 births / peak population | New 64×32 births / peak population | Old / new collapses |
-| --- | --- | --- | --- |
-| SUPER-CHIP | 14 / 3 | 42 / 8 | 8 / 39 |
-| XO | 17 / 3 | 34 / 6 | 7 / 40 |
+| Target | Build 100 births | Peak population | Retirements |
+| --- | ---: | ---: | ---: |
+| SUPER-CHIP | 15 | 3 | 15 |
+| XO | 9 | 4 | 9 |
 
-Both updated runs show births, aging and ongoing progress while conserving all
-1,393 soil cells. These are fixed-seed observations, not guaranteed birth rates.
+The build-100 runs show births, aging and ongoing progress while conserving all
+1,393 soil cells. These fixed-seed observations do not guarantee a birth rate.
 Color/monochrome pixels are independently compared against the logical map and
 scaled body records during the runs. A full 48-worker fixture additionally checks
 all record slots, overlap, bounds and colors. Both quirk profiles pass terrain,

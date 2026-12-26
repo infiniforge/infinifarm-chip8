@@ -4,8 +4,8 @@ const fs = require('fs'), path = require('path');
 const {Compiler} = require('../vendor/octo/compiler');
 const root = path.resolve(__dirname, '..');
 const configs = {
- chip8: {WIDTH:64, HEIGHT:32, GROUND:10, MAXANTS:16, ROWSHIFT:3, XSCALE:2, YSCALE:1, HIGHEST:31, XM:63},
- schip: {WIDTH:64, HEIGHT:32, GROUND:10, MAXANTS:32, ROWSHIFT:3, XSCALE:2, YSCALE:1, HIGHEST:31, XM:63},
+ chip8: {WIDTH:64, HEIGHT:32, GROUND:10, MAXANTS:12, ROWSHIFT:3, XSCALE:2, YSCALE:1, HIGHEST:31, XM:63},
+ schip: {WIDTH:64, HEIGHT:32, GROUND:10, MAXANTS:12, ROWSHIFT:3, XSCALE:2, YSCALE:1, HIGHEST:31, XM:63},
  megachip: {WIDTH:128, HEIGHT:96, GROUND:30, MAXANTS:63, ROWSHIFT:4, XSCALE:3, YSCALE:3, HIGHEST:95, XM:127},
  xo: {WIDTH:64, HEIGHT:32, GROUND:10, MAXANTS:48, ROWSHIFT:3, XSCALE:2, YSCALE:1, HIGHEST:31, XM:63}
 };
@@ -14,7 +14,7 @@ function preprocess(text,target) {
  const active=[true];
  return text.split('\n').filter(line=>{
   const m=line.match(/^#if (\S+)/);
-  if(m){active.push(active.at(-1) && (m[1]===target || m[1]==='hi' && ['schip','xo'].includes(target) || m[1]==='bytecollapse' || m[1]==='scaled' && ['schip','xo','megachip'].includes(target) || m[1]==='pixel' && ['schip','xo'].includes(target) || m[1]==='wide' && configs[target].WIDTH>64 || m[1]==='mega' && target==='megachip' || m[1]==='extended' && ['xo','megachip'].includes(target)));return false;}
+  if(m){active.push(active.at(-1) && (m[1]===target || m[1]==='smallmono' && ['chip8','schip'].includes(target) || m[1]==='hi' && ['schip','xo'].includes(target) || m[1]==='bytecollapse' || m[1]==='scaled' && ['schip','xo','megachip'].includes(target) || m[1]==='pixel' && ['schip','xo'].includes(target) || m[1]==='wide' && configs[target].WIDTH>64 || m[1]==='mega' && target==='megachip' || m[1]==='extended' && ['xo','megachip'].includes(target)));return false;}
   if(line==='#else'){const old=active.pop();active.push(active.at(-1)&&!old);return false;}
   if(line==='#endif'){active.pop();return false;}
   return active.at(-1);
@@ -23,7 +23,7 @@ function preprocess(text,target) {
 function build(target){
  const cfg=configs[target];if(!cfg)throw Error('Unknown target '+target);
  cfg.TARGET_ID={chip8:0,schip:1,xo:2,megachip:3}[target];
- cfg.CLEAR_SIZE=target==='megachip'?31:target==='xo'?34:29;
+ cfg.CLEAR_SIZE=target==='xo'?30:target==='megachip'?27:26;
  cfg.ROW_BYTES=cfg.WIDTH/8;cfg.LAST_BYTE_X=cfg.WIDTH-8;
  cfg.ANTMASK=2**Math.ceil(Math.log2(cfg.MAXANTS*4))-1;
  cfg.INIT_ROWS=16/cfg.ROW_BYTES;cfg.CHAMBER_CELLS=target==='megachip'?15:6;
@@ -37,8 +37,10 @@ function build(target){
  // Flat four-shade output for JAXE Default: sky=0, ants=1, soil=2, tunnels=3.
  // Retain compact lookup-table layout so renderer and memory guards stay shared.
  const mega=target==='megachip'?require('./mega-assets').assets(splash):null;
- const source=fs.readFileSync(path.join(root,'src/farm.8o'),'utf8').replace('@splash-storage@',packed.join(' ')).replace('@waveform@',wave.join(' ')).replace('@roomdx@',(target==='megachip'?Array.from({length:15},(_,j)=>(j%5+254)&255):[255,0,1,255,0,1]).join(' ')).replace('@roomdy@',(target==='megachip'?Array.from({length:15},(_,j)=>(Math.floor(j/5)+255)&255):[255,255,255,0,0,0]).join(' '));
- const assetSource=mega?source.replace('@mega-palette@',mega.palette.join(' ')).replace('@mega-spawn-pcm@',mega.spawn.join(' ')).replace('@mega-despawn-pcm@',mega.despawn.join(' ')).replace('@mega-ants@',mega.atlas.slice(0,288).join(' ')+'\n: mega-ants-frame1\n'+mega.atlas.slice(288).join(' ')).replace('@mega-splash-frame@',mega.frame.join(' ')):source;
+ const roomWidth=target==='megachip'?5:3;
+ const offsets=Array.from({length:cfg.CHAMBER_CELLS},(_,j)=>[(j%roomWidth-(roomWidth>>1))&255,(Math.floor(j/roomWidth)-1)&255]).flat();
+ const source=fs.readFileSync(path.join(root,'src/farm.8o'),'utf8').replace('@splash-storage@',packed.join(' ')).replace('@waveform@',wave.join(' ')).replace('@chamber-offsets@',offsets.join(' '));
+ const assetSource=mega?source.replace('@mega-depth-color@', Array.from({length:cfg.HEIGHT},(_,y)=>16+4*((Math.max(y,cfg.GROUND)-cfg.GROUND)>>3)).join(' ')).replace('@mega-palette@',mega.palette.join(' ')).replace('@mega-spawn-pcm@',mega.spawn.join(' ')).replace('@mega-despawn-pcm@',mega.despawn.join(' ')).replace('@mega-ants@',mega.atlas.slice(0,288).join(' ')+'\n: mega-ants-frame1\n'+mega.atlas.slice(288).join(' ')).replace('@mega-splash-frame@',mega.frame.join(' ')):source;
  const body=preprocess(assetSource,target).split('\n').map(line=>line.trim().startsWith(':org') ? line : line.replace(/\{ ([A-Z0-9_ /+*()\-]+) \}/g,(_,expr)=>String(Function(...Object.keys(cfg),'return '+expr)(...Object.values(cfg))))).join('\n');
  const constants=Object.entries(cfg).map(([k,v])=>`:const ${k} ${v}`).join('\n');
  const fixed=target==='megachip'?Array.from({length:6},(_,j)=>`:const mega-frame-g${j} ${16384+j*8192}`).join('\n')+'\n':'';
@@ -56,7 +58,7 @@ function build(target){
  if(c.dict['ants-end']-c.dict.ants!==cfg.MAXANTS*4)throw Error('Ant record allocation mismatch');
  if(target==='chip8'&&(c.dict['collapse-pixels']!==c.dict['ants-end']||c.dict.terrain-c.dict['collapse-pixels']!==4))throw Error('Collapse scratch must be separate from records and terrain');
  if(c.dict['terrain-end']-c.dict.terrain!==cfg.TERRAIN_BYTES)throw Error('Terrain allocation mismatch');
- if(c.dict['clear-globals-end']-c.dict['clear-globals']!==cfg.CLEAR_SIZE)throw Error('Scalar clear length mismatch');
+ if(c.dict['clear-globals-end']-c.dict['clear-globals']!==cfg.CLEAR_SIZE)throw Error(`Scalar clear length mismatch for ${target}: ${c.dict['clear-globals-end']-c.dict['clear-globals']} != ${cfg.CLEAR_SIZE}`);
  if(end>4096 && !['xo','megachip'].includes(target))throw Error(`${target} needs ${end-4096} bytes beyond 4 KiB`);
  if(end>65536)throw Error('XO memory overflow');
  if(target==='megachip'&&(c.dict['mega-assets-end']>16384||c.dict['mega-frame']!==16384||end!==65536))throw Error('Mega memory layout overflow');
