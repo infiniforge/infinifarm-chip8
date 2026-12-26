@@ -1,0 +1,73 @@
+{
+  "build": 100,
+  "tag": "b100",
+  "sourceRevision": "1a6c42f",
+  "assets": [
+    {
+      "target": "chip8",
+      "filename": "infinifarm-b100.ch8",
+      "bytes": 3261,
+      "sha256": "c852ecfd2828727b2277cf535924cbae3798ac1d91cf16e98f472c4ca379ec27",
+      "logicalResolution": [
+        64,
+        32
+      ],
+      "displayResolution": [
+        64,
+        32
+      ],
+      "workerRecordSlots": 12
+    },
+    {
+      "target": "schip",
+      "filename": "infinifarm-b100.schip.ch8",
+      "bytes": 3274,
+      "sha256": "ad19e70f587b648c8b530aa59f1437b74b16a6c757c2f8bfd0ead34b7d431d22",
+      "logicalResolution": [
+        64,
+        32
+      ],
+      "displayResolution": [
+        128,
+        64
+      ],
+      "workerRecordSlots": 12
+    },
+    {
+      "target": "xo",
+      "filename": "infinifarm-b100.xo.ch8",
+      "bytes": 8504,
+      "sha256": "a7930128b424ba77f476e21dfce24411e147119cb7424ed44b7a910c0bc43b61",
+      "logicalResolution": [
+        64,
+        32
+      ],
+      "displayResolution": [
+        128,
+        64
+      ],
+      "workerRecordSlots": 48
+    },
+    {
+      "target": "megachip",
+      "filename": "infinifarm-b100.megachip.ch8",
+      "bytes": 65024,
+      "sha256": "490d67706119bc7178776f19b1360ce60c78433b31c32b824d7a67e3323ee8a8",
+      "logicalResolution": [
+        128,
+        96
+      ],
+      "displayResolution": [
+        256,
+        192
+      ],
+      "workerRecordSlots": 63
+    }
+  ],
+  "verification": [
+    "All four targets build successfully.",
+    "Phase-one simulation checks passed for both shift/load-store quirk profiles on all targets.",
+    "Ground, surface, target, room, digging and display oracles were run as documented in the repository.",
+    "100,000-iteration seed-731 endurance checks completed for SUPER-CHIP and XO-CHIP."
+  ]
+}
